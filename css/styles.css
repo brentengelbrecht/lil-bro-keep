@@ -199,6 +199,9 @@ main{padding:16px 12px 96px}.logo b{display:none}.logo{margin-right:0}
 .dlg2 input.uname{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}      /* the username a password manager wants beside the passphrase: there, not seen */
 .dlg2 .meter{height:6px;border-radius:3px;background:rgba(127,127,127,.25);overflow:hidden;margin:-2px 0}
 .dlg2 .meter i{display:block;height:100%;width:0;background:#c5221f;transition:width .15s,background .15s}
+.dlg2 .meter.match i{width:100%;background:transparent}      /* under the repeat field: plain, then green or red (see crypt-ui.js wireMatch) */
+.dlg2 .meter.match.ok i{background:#188038}
+.dlg2 .meter.match.bad i{background:#c5221f}
 .dlg2 .rkey{padding:var(--sp-4);border-radius:var(--r-lg);background:var(--tint);color:var(--fg);font:500 1.05em/1.5 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;text-align:center;user-select:all;word-break:break-all}
 .dlg2 .ack{display:flex;gap:var(--sp-2);align-items:center}
 .dlg2 i.dot{display:inline-block;width:8px;height:8px;border-radius:var(--r-round);background:#1e8e3e;margin-right:6px}

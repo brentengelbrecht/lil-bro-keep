@@ -217,6 +217,7 @@ Notes save automatically. A note you only looked at is never rewritten, and its 
 Encryption protects the text, checklist, labels, links and attachments of your notes with a passphrase. It works with a notes folder (not with browser-only storage).
 
 - **Set up:** Settings → Encryption → *Set up encryption*. Choose a passphrase (about five random words is strong) and save the **recovery key** you are shown once. **A forgotten passphrase cannot be recovered**; the recovery key is the only way back in.
+- **Typing a passphrase twice** (setting up, changing it, setting a new one): a bar under the second box is green while the two match and red while they do not.
 - **Choosing a notes folder asks for encryption first.** When you choose a folder that has no encryption yet, the set-up dialog comes before anything else: you choose a passphrase and save the recovery key, and only then is the usual question about loading or copying notes asked. Cancelling stops the whole change and leaves the folder untouched. Notes you copy in from this browser are encrypted; notes already in the folder stay as they are.
 - **New notes start encrypted.** Notes you already had stay as they are. In the editor, the **padlock** button next to the pin shows (closed = encrypted) whether the note is encrypted.
 - **Making a note unencrypted** (padlock → confirm) is permanent once it is saved: its text and attachments become readable files, and it can never be encrypted again.

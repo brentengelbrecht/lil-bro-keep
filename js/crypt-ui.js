@@ -19,6 +19,19 @@ const Crypt=(()=>{
     input.addEventListener('input',upd);
     return upd;
   }
+  /* A bar under the repeat field: green while the two passphrases are the same, red while they are not, plain while both are empty. The words under it say the
+     same, so the colour is not the only signal. */
+  const matchHTML=()=>'<div class="meter match" aria-hidden="true"><i></i></div><p class="hint matchtxt" aria-live="polite"></p>';
+  function wireMatch(panel,p1,p2){
+    const bar=panel.querySelector('.meter.match'),txt=panel.querySelector('.matchtxt');
+    const upd=()=>{
+      const both=p1.value===''&&p2.value==='',same=p1.value===p2.value;
+      bar.classList.toggle('ok',!both&&same);bar.classList.toggle('bad',!both&&!same);
+      txt.textContent=both?'':same?'The passphrases match.':'The passphrases are different.';
+    };
+    p1.addEventListener('input',upd);p2.addEventListener('input',upd);
+    upd();
+  }
   const say=(d,t)=>{const r=d.panel.querySelector('.res');if(r)r.textContent=t};
   const busyBtn=(b,on,label)=>{if(!b)return;b.disabled=on;if(label)b.textContent=label};
   const focusFirst=d=>{const t=dlgFocusables(d.panel)[0];if(t)t.focus({preventScroll:true})};    // after the content is replaced, focus starts at the top again, as when a dialog opens
@@ -69,12 +82,13 @@ const Crypt=(()=>{
         ${passwordField('p1','new-password','Passphrase','new-password')}
         ${strengthHTML()}
         ${passwordField('p2','confirm-password','Repeat the passphrase','new-password')}
+        ${matchHTML()}
         <p class="res" aria-live="polite"></p>
         <button class="big" type="submit" data-c="go">Turn on encryption</button>
       </form>
       <div class="cl"><button type="button" class="done" data-c="cancel">Cancel</button></div>`;
     return askDialog({label:'Set up encryption',panelClass:'dlg2',html:form},(d,set)=>{
-      const p1=d.panel.querySelector('#p1'),p2=d.panel.querySelector('#p2'),check=wireStrength(d.panel,p1);
+      const p1=d.panel.querySelector('#p1'),p2=d.panel.querySelector('#p2'),check=wireStrength(d.panel,p1); wireMatch(d.panel,p1,p2);
       onSubmit(d,async()=>{
         if(!newPassphraseOk(d,check,p1,p2))return;
         let key;
@@ -168,11 +182,12 @@ const Crypt=(()=>{
         ${passwordField('p1','new-password','New passphrase','new-password')}
         ${strengthHTML()}
         ${passwordField('p2','confirm-password','Repeat the new passphrase','new-password')}
+        ${matchHTML()}
         <p class="res" aria-live="polite"></p>
         <button class="big" type="submit" data-c="go">Change passphrase</button>
       </form>
       <div class="cl"><button type="button" data-c="forgot">Forgot your passphrase?</button><button type="button" class="done" data-c="cancel">Cancel</button></div>`},(d,set)=>{
-      const p1=d.panel.querySelector('#p1'),p2=d.panel.querySelector('#p2'),check=wireStrength(d.panel,p1);
+      const p1=d.panel.querySelector('#p1'),p2=d.panel.querySelector('#p2'),check=wireStrength(d.panel,p1); wireMatch(d.panel,p1,p2);
       onClick(d,{cancel:()=>d.close(),forgot:async()=>{d.close();await resetDialog({})}});
       onSubmit(d,async()=>{
         if(!newPassphraseOk(d,check,p1,p2))return;
@@ -193,11 +208,12 @@ const Crypt=(()=>{
         ${passwordField('p1','new-password','New passphrase','new-password')}
         ${strengthHTML()}
         ${passwordField('p2','confirm-password','Repeat the new passphrase','new-password')}
+        ${matchHTML()}
         <p class="res" aria-live="polite"></p>
         <button class="big" type="submit" data-c="go">Set new passphrase</button>
       </form>
       <div class="cl"><button type="button" class="done" data-c="cancel">${key?'Not now':'Cancel'}</button></div>`},(d,set)=>{
-      const p1=d.panel.querySelector('#p1'),p2=d.panel.querySelector('#p2'),check=wireStrength(d.panel,p1);
+      const p1=d.panel.querySelector('#p1'),p2=d.panel.querySelector('#p2'),check=wireStrength(d.panel,p1); wireMatch(d.panel,p1,p2);
       onClick(d,{cancel:()=>d.close()});
       onSubmit(d,async()=>{
         if(!newPassphraseOk(d,check,p1,p2))return;
