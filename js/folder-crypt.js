@@ -134,20 +134,32 @@ function deferAction(action){
     }
   })();
 }
-/* After unlocking (and after a label change): the encrypted notes still behind the log are brought up to date, one at a time in the background. A note that is not
-   read yet is read, which does it; the page is then rewritten by the normal save. Notes known to be up to date (lp) are not even opened. */
-let sweeping=false;
-async function applyDeferredActions(){
-  if(sweeping||!LOG||!LOG.entries.length)return;
-  sweeping=true;busyStart();
+/* After unlocking, every encrypted note is looked at once, in the background, so that the sidebar lists all the labels there are, not only those of the notes that
+   have been drawn (opts.labels). The notes that are still behind the deferred-action log are brought up to date (also after a label change, without the label
+   scan): a note that is not read yet is read, which does it, and then saved normally. A note whose labels are only being learned is read and let go: it stays
+   unread, so a large collection is not held in memory decrypted. A note whose lp is current is not even opened when only the log is wanted. */
+let sweeping=false,sweepAgain=false;
+async function applyDeferredActions(opts){
+  const scan=!!(opts&&opts.labels);
+  if(!LBE.isUnlocked()||!(scan||(LOG&&LOG.entries.length)))return;
+  if(sweeping){sweepAgain=sweepAgain||scan;return}
+  sweeping=true;busyStart();let seen=0;
   try{
     for(const n of notes.filter(x=>x.enc)){
-      if(!LOG||!LBE.isUnlocked())break;
-      if(n.stub){if((n.lp||0)>=LOG.entries.length)continue;await loadNote(n)}
-      else if(applyPending(n,!!n.fs))save();
+      if(!LBE.isUnlocked())break;
+      if(n.stub){
+        if(LOG&&(n.lp||0)<LOG.entries.length)await loadNote(n);        // reading applies what is pending; the page is rewritten by the normal save
+        else if(scan){                                                 // only to learn its labels: the note stays unread, but remembers them while unlocked, so that a label's filter finds it
+          const r=await readNoteFile(n);
+          if(r&&r.p&&!r.p.stub&&n.stub){const clean=lastW.get(n.id)===sigOf(n);n.labels=[...r.p.labels];if(clean)lastW.set(n.id,sigOf(n))}
+        }
+      }else if(applyPending(n,!!n.fs))save();
+      if(++seen%25===0)Host.render();                                   // labels appear in the sidebar as they are found
       await new Promise(r=>setTimeout(r,0));
     }
   }finally{busyEnd();sweeping=false}
+  Host.render();
+  if(sweepAgain&&LBE.isUnlocked()){sweepAgain=false;applyDeferredActions({labels:true})}
 }
 /* A locked encrypted note is drawn as its ciphertext: read the token from its page (nothing is decrypted). */
 async function peekSealed(n){
@@ -190,7 +202,7 @@ async function afterUnlock(){
   try{if(VAULT&&!VAULT.log)await upgradeVault();await loadLog()}
   catch(e){Host.status('Couldn’t read the deferred-action log: '+((e&&e.message)||e),true)}
   Host.crypt();
-  setTimeout(applyDeferredActions,0);                 // in the background: the app is usable at once
+  setTimeout(()=>applyDeferredActions({labels:true}),0);      // in the background: the app is usable at once
 }
 async function unlockApp(passphrase){await LBE.unlock(VAULT,passphrase);await afterUnlock()}
 async function unlockWithRecovery(key){await LBE.unlockWithRecoveryKey(VAULT,key);await afterUnlock()}
@@ -207,6 +219,7 @@ async function lockApp(){
     Object.assign(n,{title:'',body:'',html:'',isList:false,items:[],labels:[],links:[],att:[],sig:undefined,stub:true,idxTitle:'Encrypted note',ct:undefined,lp:n.logPos,logPos:undefined});
     lastW.set(n.id,sigOf(n));
   }
+  for(const n of notes)if(n.enc&&n.stub&&n.labels.length){const clean=lastW.get(n.id)===sigOf(n);n.labels=[];if(clean)lastW.set(n.id,sigOf(n))}      // labels learned by the scan go with the key
   LB=LB.filter(l=>!PRIVATE_LABELS.has(l)||notes.some(x=>!x.enc&&(x.labels||[]).includes(l)));
   PRIVATE_LABELS.clear();ATT_TYPE.clear();resetMediaCache();
   Host.crypt();

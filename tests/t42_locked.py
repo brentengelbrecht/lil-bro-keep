@@ -1,6 +1,4 @@
-"""Locked-app behaviour (stage 3): ciphertext cards, search and export while locked. (Header reused from t40.)\nOld:: the vault, encrypted pages and attachments, locking and unlocking, the mask, and writing while locked. (Header reused from t39.)
-Old doc: lazy loading and the links-only index: the index holds no note text, only the notes on screen are read, notes that were not read are
-never rewritten or erased by a save, searching looks through unread pages, and disconnecting clears the browser."""
+"""Locked-app behaviour: ciphertext cards, search and export while locked."""
 import sys,re,json,base64
 from harness import ok,finish,session
 API="""

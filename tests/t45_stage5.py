@@ -1,6 +1,4 @@
-"""Stage 5: encrypted import, the rule that a note stored unencrypted is never written encrypted, and decrypting large attachments when a note is made unencrypted. (Header reused from t40.)\nOld:: a draft while editing, removed after Close, recovered after a crash, left alone while its tab is open. (Header reused from t40.)\nOld:: the vault, encrypted pages and attachments, locking and unlocking, the mask, and writing while locked. (Header reused from t39.)
-Old doc: lazy loading and the links-only index: the index holds no note text, only the notes on screen are read, notes that were not read are
-never rewritten or erased by a save, searching looks through unread pages, and disconnecting clears the browser."""
+"""Encrypted import, the rule that a note stored unencrypted is never written encrypted, and decrypting large attachments when a note is made unencrypted."""
 import sys,re,json,base64
 from harness import ok,finish,session
 PNG=base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")

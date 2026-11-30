@@ -1,6 +1,4 @@
-"""Lock button before the folder is reconnected, and setting a new passphrase with the recovery key. (Header reused from t40.)\nOld: same look as Import/Export, password-manager form fields, focus, and cards that open when the app is unlocked. (Header reused from t40.)\nOld:: a draft while editing, removed after Close, recovered after a crash, left alone while its tab is open. (Header reused from t40.)\nOld:: the vault, encrypted pages and attachments, locking and unlocking, the mask, and writing while locked. (Header reused from t39.)
-Old doc: lazy loading and the links-only index: the index holds no note text, only the notes on screen are read, notes that were not read are
-never rewritten or erased by a save, searching looks through unread pages, and disconnecting clears the browser."""
+"""Lock button before the folder is reconnected, and setting a new passphrase with the recovery key."""
 import sys,re,json,base64
 from harness import ok,finish,session
 API="""

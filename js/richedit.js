@@ -1,8 +1,7 @@
 /* richedit.js: the note body as an editable rich-text area (a contenteditable). Plain functions for caret handling and links. */
-/* Turns bare http(s) addresses in the note text into <a> links; text already inside a link is left alone, and the caret keeps its place. */
+/* Turns bare http(s) addresses in the note text into <a> links; text already inside a link is left alone. Returns true if anything changed. */
 'use strict';
-function linkifyAll(r){
-  const [a,b]=rangeOffsets(r),had=document.activeElement===r;
+function linkifyIn(r){
   const re=/https?:\/\/[^\s<>"']+/gi;
   const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT,{acceptNode:t=>t.parentElement&&t.parentElement.closest('a')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
   const nodes=[];let t;while((t=w.nextNode()))nodes.push(t);
@@ -16,8 +15,21 @@ function linkifyAll(r){
       const an=document.createElement('a');an.setAttribute('href',safeHref(u));g.surroundContents(an);changed=true;
     }
   }
+  return changed;
+}
+/* The same, in the editor: the caret keeps its place. */
+function linkifyAll(r){
+  const [a,b]=rangeOffsets(r),had=document.activeElement===r;
+  const changed=linkifyIn(r);
   if(changed&&had)setRangeOffsets(r,a,b);
   return changed;
+}
+/* For a note that is not being edited (an imported one): its text with the bare addresses made into links, as {body, html} in the usual stored form, or null if it
+   has none. Text already in a link is left alone, so doing it twice changes nothing. */
+function linkifiedNote(body,html){
+  const t=document.createElement('template');
+  t.innerHTML=html||h(body).replace(/\n/g,'<br>');
+  return linkifyIn(t.content)?richFrom(t.content):null;
 }
 const typedEnd=e=>e.inputType==='insertParagraph'||e.inputType==='insertLineBreak'||(e.inputType==='insertText'&&(e.data===' '||e.data==='\u00a0'));
 const sameText=(a,b)=>a.replace(/\s+/g,' ').trim()===b.replace(/\s+/g,' ').trim();

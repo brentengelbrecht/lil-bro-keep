@@ -24,7 +24,7 @@ Scripts, in load order:
 | `dialog.js` | every dialog goes through `openDialog()`: dialog semantics, the page behind made inert, focus trapped inside and restored, Escape closes the topmost one, dialogs stack |
 | `drag.js` | `dragGesture()`: the pointer gesture behind every drag-to-reorder (press-and-move or press-and-hold, Escape, auto-scroll, swallowed click). It knows nothing about what is dragged |
 | `richtext.js` | `richFrom()` and `safeHref()`: turns pasted or stored HTML into the small safe subset notes use (bold, italic, underline, links, line breaks) |
-| `richedit.js` | the note's text area: caret helpers, auto-links, and `richEdit()` (formatting, undo/redo, typed lists, paste) |
+| `richedit.js` | the note's text area: caret helpers, auto-links (`linkifyIn`, shared by the editor and by the import through `linkifiedNote`), and `richEdit()` (formatting, undo/redo, typed lists, paste) |
 | `model.js` | what a note is (`blank`, `sigOf`), shared state (`notes`, `LB`, `KEEP_MOD`), colour names, the `Host` hooks |
 | `format.js` | the notes folder's file format as pure functions: `noteHTML`, `parseNoteFile`, `indexHTML`, the generated stylesheet. No folder access, no page |
 | `media.js` | attachment data: IndexedDB blobs, object URLs, image sizes (`measureImage`), `hydrate()`. The folder engine registers how to read and remove files through `Media` |
@@ -44,7 +44,7 @@ Scripts, in load order:
 | `recorder.js` | `createRecorder()`: voice recording for a note |
 | `editor.js` | `editor(note, isNew, done)`: the note editor, assembled from the pieces above (`richedit.js`, `recorder.js`, `gallery.js`, `capture.js`): markup functions and a table of what each button does |
 | `labels.js` | the label list in the sidebar: drawing it, rename and delete, and the clicks and keys inside it (`labelNavClick`) |
-| `takeout.js` | import from Google Takeout: reading the HTML and .json files, matching notes already in the app, and the Import dialog |
+| `takeout.js` | import from Google Takeout: reading the HTML and .json files, turning web addresses in the text into links, matching notes already in the app, and the Import dialog |
 | `export.js` | export the notes shown in the main view as one web page, and the Export dialog |
 | `app.js` | the page: filtering and search, rendering the grid and cards, opening the editor (`openModal`), the colour and label pickers, applying a new note order (`applyOrder`, `moveNote`), event wiring and start-up |
 

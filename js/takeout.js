@@ -128,6 +128,8 @@ async function importFilesImpl(files,out){
       if(!n.isList&&jd&&typeof jd.textContentHtml==='string'){
         try{const x=richOf(jd.textContentHtml);if(x.html&&sameText(x.body,n.body)){n.html=x.html;n.body=x.body}}catch(err){quiet('the richer text could not be read: the plain text stays',err)}
       }
+      /* web addresses in the text (http:// or https://) become clickable links, as if they had been typed in the editor. A checklist's items are plain text and have no links. */
+      if(!n.isList){const x=linkifiedNote(n.body,n.html);if(x&&sameText(x.body,n.body))n.html=x.html}
       const src=n._dateSrc;delete n._dateSrc;
       n.labels=n.labels.map(addLabel);
       const refs=n._refs;delete n._refs;

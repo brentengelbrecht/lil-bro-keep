@@ -217,6 +217,7 @@ Notes save automatically. A note you only looked at is never rewritten, and its 
 Encryption protects the text, checklist, labels, links and attachments of your notes with a passphrase. It works with a notes folder (not with browser-only storage).
 
 - **Set up:** Settings → Encryption → *Set up encryption*. Choose a passphrase (about five random words is strong) and save the **recovery key** you are shown once. **A forgotten passphrase cannot be recovered**; the recovery key is the only way back in.
+- **After you unlock**, the app reads every encrypted note once in the background so that the sidebar lists all your labels, including those on notes far down the list; a note is only read, not kept open in memory, and clicking such a label shows its notes.
 - **Typing a passphrase twice** (setting up, changing it, setting a new one): a bar under the second box is green while the two match and red while they do not.
 - **Choosing a notes folder asks for encryption first.** When you choose a folder that has no encryption yet, the set-up dialog comes before anything else: you choose a passphrase and save the recovery key, and only then is the usual question about loading or copying notes asked. Cancelling stops the whole change and leaves the folder untouched. Notes you copy in from this browser are encrypted; notes already in the folder stay as they are.
 - **New notes start encrypted.** Notes you already had stay as they are. In the editor, the **padlock** button next to the pin shows (closed = encrypted) whether the note is encrypted.
@@ -280,6 +281,7 @@ Use **Import** in the sidebar. Choose the whole Google Keep folder from your Tak
 - **Brought across:** titles, text, checklists (with ticked items), colours, pinned state, labels, web links, images, audio and video, and dates.
 - **Dates:** the date shown at the top of each exported note is used as both the created and edited date. If it's missing, the matching JSON file's dates are used, then the file's own date.
 - **Formatting:** bold, italic and underline are imported when the note's matching `.json` file is selected too, since the HTML export doesn't carry them. Formatting inside checklist items can't be kept.
+- **Web addresses become links.** In every imported note's text, an address starting with `http://` or `https://` becomes a clickable link, as if you had typed it (not in checklist items, which are plain text).
 - **Starts clean:** an import first clears everything this browser holds (notes, labels, stored media, the two welcome notes included), after asking you to confirm. When you use a notes folder the folder's notes are kept and only the browser's own leftovers are cleared.
 - **Safe to repeat:** importing the same files again gives the same notes, with nothing duplicated; with a notes folder, notes you've already imported are matched by title and content and updated in place.
 - **Reported:** the dialog tells you how many notes were imported or updated and how many attachments couldn't be found or stored.
