@@ -3,7 +3,9 @@
 'use strict';
 const COL={DEFAULT:0,RED:1,ORANGE:2,YELLOW:3,GREEN:4,TEAL:5,BLUE:6,CERULEAN:7,DARK_BLUE:7,PURPLE:8,PINK:9,BROWN:10,GRAY:11};
 const MEDIA_EXT=/\.(jpe?g|png|gif|webp|bmp|avif|heic|heif|3gp|3gpp|amr|mp3|m4a|aac|wav|ogg|oga|opus|flac|weba|mp4|m4v|mov|webm|ogv|mkv)$/i;
-const baseName=p=>decodeURIComponent(p.split(/[?#]/)[0]).split('/').pop().toLowerCase();
+/* File names are compared in one Unicode form (NFC): macOS often writes "é" as e + a combining accent, while the note's page says it as one character. */
+const nameKey=s=>s.normalize('NFC').toLowerCase();
+const baseName=p=>nameKey(decodeURIComponent(p.split(/[?#]/)[0]).split('/').pop());
 const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
 /* Takeout's heading date ("18 Oct 2024, 11:55:31") has no zone: it is the exporter's local time, so it is read as local time. */
 function parseHeadingDate(s){
@@ -101,9 +103,9 @@ async function importFilesImpl(files,out){
   await clearBrowserForImport();
   const idx=new Map(),jsons=new Map();
   const dirOf=f=>(f.webkitRelativePath||'').split('/').slice(0,-1).join('/');
-  const stem=f=>(dirOf(f)+'|'+f.name.replace(/\.[^.]+$/,'')).toLowerCase();
+  const stem=f=>nameKey(dirOf(f)+'|'+f.name.replace(/\.[^.]+$/,''));
   for(const f of all){
-    const k=f.name.toLowerCase();if(!idx.has(k))idx.set(k,[]);idx.get(k).push(f);
+    const k=nameKey(f.name);if(!idx.has(k))idx.set(k,[]);idx.get(k).push(f);
     if(/\.json$/i.test(f.name))jsons.set(stem(f),f);
   }
   const find=(name,html)=>{const c=idx.get(name);return c?(c.find(f=>dirOf(f)===dirOf(html))||c[0]):null};
@@ -141,7 +143,7 @@ async function importFilesImpl(files,out){
       for(const r of refs){
         const mf=find(r.name,f);
         if(!mf){missing++;continue}
-        if(ex&&t.att.some(x=>x.name.toLowerCase()===mf.name.toLowerCase()))continue;
+        if(ex&&t.att.some(x=>nameKey(x.name)===nameKey(mf.name)))continue;
         try{addAtt(t,await addMedia(t,mf,mediaKind(mf,r.hint),mf.name));media++;changed=true}
         catch(e){failed++}
       }
