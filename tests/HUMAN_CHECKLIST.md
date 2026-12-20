@@ -12,7 +12,7 @@ The automated suites (`python3 tests/run_all.py`) run in headless Chromium with 
 | Operating system | |
 | Sync service used (Dropbox / Drive / iCloud) | |
 
-**Before you start:** use **desktop Chrome**. Use a scratch notes folder inside a synced folder (for example `Dropbox/Keep-Test`), never your real notes. Have a throwaway passphrase ready (about five random words).
+**Before you start:** use **desktop Chrome** (sections A to H) and, for section I, the desktop app (`npm install`, then `npm start`, in `desktop/`). Use a scratch notes folder inside a synced folder (for example `Dropbox/Keep-Test`), never your real notes. Have a throwaway passphrase ready (about five random words).
 
 ---
 
@@ -20,7 +20,7 @@ The automated suites (`python3 tests/run_all.py`) run in headless Chromium with 
 
 The tests attach a private browser file system and replace the stored-handle lookup, so the real path is never exercised.
 
-- [ ] **A1. Choose a folder.** Settings → Choose notes folder… → pick a new empty sub-folder of your synced folder. *Expect:* the set-up encryption dialog comes first; after you finish it, the app offers to copy your notes in or start empty.
+- [ ] **A1. Choose a folder.** Settings → Choose notes folder… → pick a new empty sub-folder of your synced folder. *Expect:* the set-up encryption dialog comes first; after you finish it, the folder is used straight away with no further yes/no question (your browser's notes are copied in).
 - [ ] **A2. Chrome refuses protected folders.** Try Documents, Desktop or Downloads themselves. *Expect:* Chrome refuses them, and the app does not break or lose the notes it already has.
 - [ ] **A3. Remembered across a restart.** Add a note, close Chrome completely, reopen `index.html`. *Expect:* the app finds the remembered folder, asks for the passphrase (or shows the *Click anywhere to reconnect* banner with a saved copy of your notes), and the note is there.
 - [ ] **A4. Reconnect after permission is dropped.** In Chrome's site settings for the page, revoke the folder permission, reload. *Expect:* the saved copy shows with the reconnect banner (or the full-page Reconnect prompt if there is no saved copy). One click reconnects.
@@ -133,6 +133,87 @@ Notes:
 
 ---
 
+## I. Desktop app, stage 1 (AGENTS 3.7)
+
+Run on **macOS and Windows** (and Linux if you can). Start it with `npm start` inside `desktop/`. Where it says *record*, write down what you see rather than expecting a particular result.
+
+- [ ] **I1. It starts.** *Expect:* one window titled Lil Bro Keep shows the app, with no error dialog.
+- [ ] **I2. Browser mode works.** Make a note, quit (Cmd+Q or Alt+F4), start again. *Expect:* the note is there. (This is a new, separate storage from your Chrome copy, so Chrome's notes are not here; that is expected.)
+- [ ] **I3. Copy and paste.** In the editor, use the keyboard shortcuts for cut, copy, paste, undo and select all. *Expect:* they all work (on macOS the Edit menu must be present).
+- [ ] **I4. Folder dialog.** Settings, choose a notes folder (a scratch one). *Expect:* the system's own folder dialog opens (with a way to make a new folder), and choosing works. The detailed folder checks are in section K.
+- [ ] **I5. Web links.** Put an `https://` link in a note and click it. *Expect:* it opens in your normal browser and the app window does not change.
+- [ ] **I6. Export.** Use Export. *Expect:* a save dialog appears and the file saves where you chose.
+- [ ] **I7. One copy.** Start it again while it is running. *Expect:* the first window comes to the front and no second window opens.
+- [ ] **I8. Camera.** Use the camera button. *Record:* does the operating system ask for permission (it may name Electron or your terminal), and does a photo get attached?
+- [ ] **I9. Microphone.** Same for the microphone: *record* the permission prompt, then record and play a clip.
+- [ ] **I10. Close and reopen.** Close the window with the window button (on macOS the app stays in the Dock). *Expect:* reopening shows the app, and Cmd+Q really quits it.
+
+Notes:
+
+---
+
+## J. Remembered unlock in the desktop app, stage 3 (AGENTS 3.7)
+
+Needs a real **macOS** and/or **Windows** machine (Linux only if a secret store such as GNOME Keyring is running). These cannot be tested without the real system key store. Use a scratch notes folder with encryption set up.
+
+- [ ] **J1. Switch on.** Settings, Encryption: the row *Remember unlock on this computer* is there, says Off, names what protects the key (Keychain, or your Windows account) and says 36 hours. Click it and enter your passphrase. *Expect:* it says On and a toast confirms. A wrong passphrase is refused.
+- [ ] **J2. macOS Keychain prompt (record).** *Record:* does macOS ask permission to use the Keychain (for "Lil Bro Keep" or "Electron"), how many times, and does it ask again at every launch? With an unsigned or self-signed build, asking every time means the signing identity is not stable.
+- [ ] **J3. Restart.** Quit (Cmd+Q / Alt+F4) and start again. *Expect:* your encrypted notes open with **no passphrase prompt**.
+- [ ] **J4. Real 36 hours.** Leave the app closed for more than 36 hours (or, to save time, close it, set the computer's clock forward two days, and start it). *Expect:* the passphrase is asked. Set the clock back afterwards. *Also expect:* opening it again within 36 hours, repeatedly, keeps it valid for much longer than 36 hours in total (it slides).
+- [ ] **J5. Lock.** Click Lock, quit, start. *Expect:* the passphrase is asked.
+- [ ] **J6. Idle lock.** Settings, Lock after being idle: choose 5 minutes, leave the app alone for 5 minutes. *Expect:* it locks; after quitting and starting, the passphrase is asked (the idle lock deletes the key too).
+- [ ] **J7. The key is not in the notes folder.** Look through the notes folder (and any sync service's copy). *Expect:* no remembered key, only `vault.json` as before. The sealed key is in the app's own data folder (`remember.json`, in the app's user-data directory) and does not look like a key.
+- [ ] **J8. Another computer.** Open the same synced notes folder on a second computer. *Expect:* it asks for the passphrase there (the remembered key is per computer).
+- [ ] **J9. Windows wording.** On Windows the setting's text says other programs running as you could read the key.
+- [ ] **J10. Disconnect and recovery.** Disconnect the folder, choose it again. *Expect:* the passphrase is asked. Then lock, and unlock with the **recovery key**: *expect* it unlocks, offers a new passphrase, and a restart afterwards still needs no passphrase (if remembering is on).
+- [ ] **J11. Linux without a secret store (if you can).** *Expect:* the switch is replaced by a sentence saying no secret store was found, and the passphrase is always asked.
+
+Notes:
+
+---
+
+## K. The notes folder in the desktop app, stage 2 (AGENTS 3.7)
+
+Use a **scratch folder first**, then (once it behaves) a copy of your real notes. The tests cover the logic on a Linux machine with a made-up folder dialog; these are the things only a real Mac or Windows machine, a real dialog and a real sync service can show.
+
+- [ ] **K1. The dialog.** Settings, choose folder. *Expect:* the system's folder dialog; choosing an **empty** folder sets up encryption and then uses it (your browser notes are copied in); choosing a folder that **already has notes** loads them. No yes/no question follows. Cancelling the dialog changes nothing.
+- [ ] **K2. No reconnect click.** Quit (Cmd+Q / Alt+F4) and start again. *Expect:* your notes appear at once, with **no "Click anywhere to reconnect" banner and no Reconnect page**. (With remembered unlock on, also no passphrase.)
+- [ ] **K3. The folder is yours.** Open the folder in Finder or Explorer. *Expect:* `index.html`, `styles.css`, `vault.json`, numbered folders of notes, `media/`. Open a note's `.html` page in a browser: plain notes are readable, encrypted notes are not. *Expect no* `.lbk-….tmp` files after the app has been idle (they exist for a moment during a save).
+- [ ] **K4. A sync service.** Choose a folder **inside Dropbox / Google Drive / iCloud Drive**. Make a few notes, one with a picture. *Expect:* they upload. *Record:* does the service ever upload or complain about a `.lbk-….tmp` file, and do any "conflicted copy" files appear during normal use?
+- [ ] **K5. Two computers.** Open the same synced folder on a second computer. Change a note there, wait for the sync. *Expect:* the open app on the first computer shows the change (record how long it takes, and whether it needs a click on the window first).
+- [ ] **K6. Outside changes.** With the app open, edit or delete a note's `.html` page in the folder with another program. *Expect:* the app picks it up (the background check), without losing other notes.
+- [ ] **K7. Quit during a save.** Type in a note and press Cmd+Q / Alt+F4 at once. Start again. *Expect:* the note is whole (the old or the new text, never half), and no `.lbk-….tmp` file is left behind.
+- [ ] **K8. The folder is not there.** Use a folder on a USB drive or a network share. Eject or disconnect it, start the app. *Expect:* a page saying the folder needs reconnecting (not the browser's empty welcome notes). Connect the drive again and click Reconnect: your notes load.
+- [ ] **K9. Moved folder.** Quit, move or rename the notes folder, start. *Expect:* the same Reconnect page, and choosing the folder at its new place works.
+- [ ] **K10. Your real notes.** With a copy of your real notes folder: *record* how many notes it has, how many seconds the first load takes, how long the next start takes, and whether scrolling and opening notes feels slower than in Chrome.
+- [ ] **K11. A big attachment.** Open a note with a video of 200 MB or more (or the largest you have). *Expect:* it plays. *Record:* how long it takes to start, and whether the app's memory use jumps (Activity Monitor / Task Manager). The desktop app reads a whole file to show it.
+- [ ] **K12. Odd names.** Make a note with a picture whose file name has accents, an emoji and spaces; import a Takeout export that has such names. *Expect:* they save and reopen. *Record* anything the system refuses (on Windows `: ? * " < > |` are not allowed in file names).
+- [ ] **K13. System permission prompts.** Put the notes folder in **Documents, Desktop, Downloads, iCloud Drive or on a removable drive** (macOS asks the *app* for permission to these). *Record:* does it ask, how many times (at every start?), and what happens if you say no (the app should say so and not lose anything).
+- [ ] **K14. Disconnect.** Settings, Disconnect. *Expect:* the files in the folder are untouched, and the next start is the browser-style welcome notes.
+
+Notes:
+
+---
+
+## L. The built apps, stage 4 (AGENTS 3.7)
+
+Build on each computer: in `desktop/`, `npm install` once, then `npm run build` (on the Mac add `-- --identity="name of your certificate"`). The app is in `desktop/dist/`.
+
+- [ ] **L1. Build.** *Expect:* it ends with "Built: …" and no error. On the Mac it names how it was signed.
+- [ ] **L2. macOS signature.** In Terminal: `codesign --verify --deep --strict --verbose=2 "desktop/dist/Lil Bro Keep-darwin-arm64/Lil Bro Keep.app"` (or `-x64`). *Expect:* "valid on disk". *Record* the output of `codesign -dv "…/Lil Bro Keep.app" 2>&1 | grep -i authority` (it should show your certificate's name, or nothing for ad-hoc).
+- [ ] **L3. Start it.** Copy the app to Applications and double-click. *Expect:* it opens, with no "damaged" or "cannot be opened" message. *Record* the exact message if there is one (and whether right-click, Open gets past it).
+- [ ] **L4. Name and icon.** *Expect:* Finder, the Dock and the menu bar (macOS), or the taskbar and window title (Windows), say "Lil Bro Keep" and show the notebook icon.
+- [ ] **L5. Same data as `npm start`?** *Record* whether the built app shows the same folder, remembered unlock and settings as `npm start` did (it should, if both use the same data folder: `~/Library/Application Support/Lil Bro Keep` on macOS, `%APPDATA%\Lil Bro Keep` on Windows), or starts fresh.
+- [ ] **L6. The Keychain after a rebuild (macOS).** Switch on remembered unlock, quit, then build **again** with the same certificate and start the new app. *Expect:* no new Keychain permission question and no passphrase (the 36 hours are still running). *Record* what happens with an ad-hoc build for comparison.
+- [ ] **L7. Camera and microphone.** In the built app use the camera and microphone buttons. *Expect:* macOS asks **Lil Bro Keep** (with the explanation text) and then both work. (Windows: the privacy settings for camera and microphone must allow desktop apps.)
+- [ ] **L8. Windows.** Build and start `lil-bro-keep.exe`. *Record* whether SmartScreen warns (a locally built app usually does not), and whether the icon is the notebook (a cross-built one has the default icon). Re-run section J on the built app: remembered unlock works, and the setting's text mentions that other programs running as you could read the key.
+- [ ] **L9. Updating.** Rebuild, replace the app, start. *Expect:* your folder, settings and remembered unlock are still there.
+- [ ] **L10. Quit.** Cmd+Q / Alt+F4 quits completely (no process left in Activity Monitor / Task Manager), and starting it again works.
+
+Notes:
+
+---
+
 ## Result
 
 | Section | Passed | Failed | Skipped |
@@ -145,5 +226,9 @@ Notes:
 | F Microphone | | | |
 | G Touch | | | |
 | H Screen reader | | | |
+| I Desktop app (stage 1) | | | |
+| J Remembered unlock (stage 3) | | | |
+| K Notes folder (stage 2) | | | |
+| L Built apps (stage 4) | | | |
 
 Anything that failed or looked wrong:

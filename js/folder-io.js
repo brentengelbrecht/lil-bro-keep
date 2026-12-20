@@ -10,9 +10,11 @@ const kvOp=(mode,fn)=>KV.then(db=>new Promise((res,rej)=>{
   const t=db.transaction('kv',mode),r=fn(t.objectStore('kv'));
   t.oncomplete=()=>res(r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);
 }));
-const kvGet=k=>kvOp('readonly',s=>s.get(k));
-const kvSet=(k,v)=>kvOp('readwrite',s=>s.put(v,k));
-const kvDel=k=>kvOp('readwrite',s=>s.delete(k));
+/* The remembered folder ('dir'): in a browser it is the folder handle itself, kept in IndexedDB; in the desktop app a handle cannot be stored (it is only a token for a
+   folder the main process holds), so the main process remembers the folder's path instead (desk.js). Everything else is kept in IndexedDB either way. */
+const kvGet=k=>k==='dir'&&Desk.present?Desk.savedHandle():kvOp('readonly',s=>s.get(k));
+const kvSet=(k,v)=>k==='dir'&&Desk.present?Desk.remember(v):kvOp('readwrite',s=>s.put(v,k));
+const kvDel=k=>k==='dir'&&Desk.present?Desk.forget():kvOp('readwrite',s=>s.delete(k));
 
 /* ---------- file helpers ---------- */
 async function dirAt(root,parts,create){let d=root;for(const p of parts)d=await d.getDirectoryHandle(p,{create:!!create});return d}
@@ -26,7 +28,7 @@ async function has(root,name){try{await root.getFileHandle(name);return true}cat
 async function hasBuckets(root){for await(const[name,e]of root.entries())if(e.kind==='directory'&&/^\d+$/.test(name))return true;return false}
 
 const existsAt=async(dir,name)=>{try{await(await dirAt(ROOT,dir)).getFileHandle(name);return true}catch(e){return false}};
-const statAt=async(dir,name)=>{try{const f=await(await(await dirAt(ROOT,dir)).getFileHandle(name)).getFile();return[f.lastModified,f.size]}catch(e){return null}};
+const statAt=async(dir,name)=>{try{const fh=await(await dirAt(ROOT,dir)).getFileHandle(name),f=fh.stat?await fh.stat():await fh.getFile();return[f.lastModified,f.size]}catch(e){return null}};      // stat(): the desktop app's handles can say this without reading the file
 
 /* ---------- where a note's page lives ---------- */
 const bucketDir=id=>[String(bucket(id))];                 // the sub-folder of a note's page (id ÷ 100)

@@ -191,6 +191,8 @@ main{padding:16px 12px 96px}.logo b{display:none}.logo{margin-right:0}
 .dlg2 .arow:hover{background:var(--tint)}
 .dlg2 .arow.x{color:#c5221f}
 .dlg2 .arow u{text-decoration:none;color:var(--mut)}
+.dlg2 .selrow{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);padding:8px 0;border-top:1px solid var(--line);color:var(--fg)}
+.dlg2 .selrow select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);padding:6px 8px;max-width:55%}
 .dlg2 .cl{display:flex;justify-content:flex-end}
 .dlg2 .pwform~.cl,.dlg2 .big~.cl{gap:var(--sp-1)}
 /* encryption dialogs (crypt-ui.js): passphrase form, strength meter, recovery key */

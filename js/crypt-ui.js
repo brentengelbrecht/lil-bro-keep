@@ -230,12 +230,65 @@ const Crypt=(()=>{
   function settingsHTML(){
     const c=Store.crypto;
     if(!c.hasVault)return `<p class="cap">Encryption</p><div class="alist"><button class="arow" data-s="enc-setup">Set up encryption…<u>›</u></button></div><p class="hint">Protects the notes you write from now on with a passphrase. Notes you already have stay as they are.</p>`;
-    return `<p class="cap">Encryption</p><div class="alist"><button class="arow" data-s="enc-lock">${c.unlocked?'Lock now':'Unlock…'}<u>›</u></button><button class="arow" data-s="enc-change">Change passphrase…<u>›</u></button></div>`;
+    return `<p class="cap">Encryption</p><div class="alist"><button class="arow" data-s="enc-lock">${c.unlocked?'Lock now':'Unlock…'}<u>›</u></button><button class="arow" data-s="enc-change">Change passphrase…<u>›</u></button></div>`+rememberRows(c);
   }
-  const api={idleMs:5*60*1000,promptUnlock,setupDialog,changeDialog,resetDialog,settingsHTML};
+  /* The idle lock: how long without any use before the app locks itself. The desktop app, which can keep the passphrase away for hours, defaults to 4 hours; in a browser
+     it stays 5 minutes. Locking also deletes the remembered key (folder-crypt.js). */
+  const IDLE_CHOICES=[[5,'5 minutes'],[15,'15 minutes'],[60,'1 hour'],[240,'4 hours'],[480,'8 hours']];
+  const idleMinutes=()=>{
+    let m=0;try{m=+localStorage.getItem('keep-idle')}catch(e){quiet('storage is unavailable: the idle setting is not remembered',e)}
+    return IDLE_CHOICES.some(c=>c[0]===m)?m:(Remember.present?240:5);
+  };
+  function setIdle(min){
+    if(!IDLE_CHOICES.some(c=>c[0]===min))return;
+    try{localStorage.setItem('keep-idle',String(min))}catch(e){quiet('storage is unavailable: the idle setting is not remembered',e)}
+    api.idleMs=min*60*1000;arm();
+  }
+  /* Settings rows after the Lock and Change rows: the idle lock, and (desktop app only) remembering the unlock on this computer. */
+  function rememberRows(c){
+    const m=Math.round(idleMs()/60000);
+    let html=`<div class="selrow"><label for="idlesel">Lock after being idle</label><select id="idlesel" data-s="enc-idle">${IDLE_CHOICES.map(ch=>`<option value="${ch[0]}"${ch[0]===m?' selected':''}>${ch[1]}</option>`).join('')}</select></div>`;
+    if(!Remember.present)return html;
+    const st=Remember.status,hrs=Math.round((st.ttlMs||36*3600*1000)/3600000);
+    if(!st.available)return html+`<p class="hint">Remembering your unlock on this computer isn’t available here. ${h(st.reason||'')}</p>`;
+    return html+`<div class="alist"><button class="arow" data-s="enc-remember" role="switch" aria-checked="${st.enabled}">Remember unlock on this computer<u>${st.enabled?'On':'Off'}</u></button></div>
+      <p class="hint">${h(st.note||'')} It lasts ${hrs} hours from the last time you use the app. Lock, the idle lock and switching this off delete it.</p>`;
+  }
+  const idleMs=()=>api.idleMs;
+  /* The switch. Off: the sealed key is deleted. On while unlocked: the passphrase is asked again (it cannot be read out of the key in use) and the key is sealed.
+     On while locked: it is switched on, then the normal unlock does the sealing; cancelling that switches it off again. */
+  async function toggleRemember(){
+    const st=await Remember.refresh();
+    if(!st.available){toast(st.reason||'Remembering is not available here.');return}
+    if(st.enabled){await Remember.enable(false);toast('Your unlock is no longer remembered on this computer.');return}
+    if(Store.crypto.unlocked){if(await rememberDialog())toast(`Your unlock will be remembered on this computer for ${Math.round(st.ttlMs/3600000)} hours after you last use the app.`);return}
+    await Remember.enable(true);
+    if(await promptUnlock())toast('Unlocked. Your unlock will now be remembered on this computer.');
+    else await Remember.enable(false);
+  }
+  function rememberDialog(){
+    return askDialog({label:'Remember unlock',panelClass:'dlg2',html:`${badge('lockOn')}<h3>Remember unlock on this computer</h3>
+      <p>Enter your passphrase to confirm. ${h(Remember.status.note||'')}</p>
+      <form class="pwform" autocomplete="off">
+        ${passwordField('pw','password','Passphrase','current-password')}
+        <p class="res" aria-live="polite"></p>
+        <button class="big" type="submit" data-c="go">Remember</button>
+      </form>
+      <div class="cl"><button type="button" class="done" data-c="cancel">Cancel</button></div>`},(d,set)=>{
+      const input=d.panel.querySelector('#pw');input.focus();
+      onClick(d,{cancel:()=>d.close()});
+      onSubmit(d,async()=>{
+        if(!input.value){say(d,'Enter your passphrase.');return}
+        const done=await submitting(d,'Remember','Working…',()=>Store.rememberUnlock(input.value),
+          err=>wrongKey(err)?'Wrong passphrase.':'Couldn’t remember it: '+((err&&err.message)||err));
+        if(done){set(true);d.close()}
+      });
+    });
+  }
+  const api={idleMs:idleMinutes()*60*1000,promptUnlock,setupDialog,changeDialog,resetDialog,settingsHTML,setIdle,toggleRemember};
   let idleT=0,lastTouch=0;
   const arm=()=>{clearTimeout(idleT);if(Store.crypto.unlocked)idleT=setTimeout(()=>{Store.lock()},api.idleMs)};
-  const touch=()=>{const now=Date.now();if(now-lastTouch<1000)return;lastTouch=now;if(Store.crypto.unlocked)arm()};
+  const touch=()=>{const now=Date.now();if(now-lastTouch<1000)return;lastTouch=now;if(Store.crypto.unlocked){arm();Remember.touch()}};
   ['pointerdown','pointermove','keydown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,touch,{passive:true,capture:true}));
   /* Called whenever the vault or the lock changes. */
   api.changed=()=>{

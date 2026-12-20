@@ -20,7 +20,10 @@ function parseHeadingDate(s){
   }
   const t=Date.parse(s);return isNaN(t)?NaN:t;
 }
-const sigKey=s=>s.startsWith('v2:')?s.slice(3):s.slice(s.indexOf('|')+1);
+const lineCount=t=>t.split('\n').length;
+const sameFlat=(a,b)=>a.replace(/\s+/g,'')===b.replace(/\s+/g,'');
+/* Matching a note against one imported earlier ignores white space, so a note whose line breaks were lost in an earlier import is still recognised (and repaired) by a new one. */
+const sigKey=s=>(s.startsWith('v2:')?s.slice(3):s.slice(s.indexOf('|')+1)).replace(/\s+/g,'');
 /* Some Takeout pages write an emoji as two numeric references, one per UTF-16 half ("&#55357;&#56834;"). An HTML parser turns each half into a
    replacement character, so the emoji is lost. Join each pair into the one character it stands for before parsing. */
 const NUMREF='&#(?:[xX]([0-9a-fA-F]+)|([0-9]+));';
@@ -44,7 +47,8 @@ function parseTakeout(text,file){
     n.items=rows.map(r=>({t:(r.querySelector('.text')?.textContent||'').trim(),d:/[\u2611\u2612\u2713\u2714]/.test(r.querySelector('.bullet')?.textContent||'')||r.classList.contains('checked')||!!r.querySelector('.checked')}));
   }else{
     const c=d.querySelector('.content');
-    if(c){c.querySelectorAll('br').forEach(b=>b.replaceWith('\n'));n.body=c.textContent.trim()}
+    /* lines are separated by <br> in the usual export, but a line can also be a <div> or <p>: richFrom (richtext.js) turns all of these into line breaks */
+    if(c)n.body=richFrom(c).body.trim();
   }
   const refs=[],seenR=new Set();
   const addRef=(src,hint,strict)=>{
@@ -126,9 +130,15 @@ async function importFilesImpl(files,out){
         const c=Number(jd.createdTimestampUsec)/1000,e=Number(jd.userEditedTimestampUsec)/1000;
         if(c||e){n.ts=c||e;n.mod=e||c;n._dateSrc='json'}
       }
-      /* bold, italic and underline are only present in the .json export (the HTML export has plain text) */
+      /* the .json holds the note's plain text with its real line breaks: when the page's text is the same apart from white space but has fewer line breaks (or none), the json's is taken;
+         when the page has no text at all, the json's is used */
+      if(!n.isList&&jd&&typeof jd.textContent==='string'){
+        const jt=jd.textContent.replace(/\r\n?/g,'\n').trim();
+        if(jt&&(!n.body||(sameFlat(jt,n.body)&&lineCount(jt)>lineCount(n.body))))n.body=jt;
+      }
+      /* bold, italic and underline are only present in the .json export (the HTML export has plain text); not used if it would lose line breaks the plain text has */
       if(!n.isList&&jd&&typeof jd.textContentHtml==='string'){
-        try{const x=richOf(jd.textContentHtml);if(x.html&&sameText(x.body,n.body)){n.html=x.html;n.body=x.body}}catch(err){quiet('the richer text could not be read: the plain text stays',err)}
+        try{const x=richOf(jd.textContentHtml);if(x.html&&sameText(x.body,n.body)&&lineCount(x.body)>=lineCount(n.body)){n.html=x.html;n.body=x.body}}catch(err){quiet('the richer text could not be read: the plain text stays',err)}
       }
       /* web addresses in the text (http:// or https://) become clickable links, as if they had been typed in the editor. A checklist's items are plain text and have no links. */
       if(!n.isList){const x=linkifiedNote(n.body,n.html);if(x&&sameText(x.body,n.body))n.html=x.html}
@@ -149,7 +159,8 @@ async function importFilesImpl(files,out){
       }
       if(ex){
         if(src!=='none'&&(ex.ts!==n.ts||ex.mod!==n.mod)){ex.ts=n.ts;ex.mod=n.mod;KEEP_MOD.add(ex.id);changed=true}
-        if(n.html&&!ex.isList&&!ex.html){ex.html=n.html;ex.body=n.body;changed=true}
+        if(!ex.isList&&!n.isList&&n.body!==ex.body&&sameFlat(ex.body,n.body)&&lineCount(n.body)>lineCount(ex.body)){ex.body=n.body;ex.html=n.html||'';changed=true}      // an earlier import lost the line breaks: put them back
+        else if(n.html&&!ex.isList&&!ex.html){ex.html=n.html;ex.body=n.body;changed=true}
         ex.sig=n.sig;
         ex.labels=ex.labels||[];
         for(const l of n.labels)if(!ex.labels.includes(l)){ex.labels.push(l);changed=true}

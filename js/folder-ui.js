@@ -28,16 +28,16 @@ async function pickFolder(out,started){          // started() is called once the
     const hadVault=await Store.vaultIn(hd);
     /* A folder with a vault but no notes has nothing left that the vault protects: it starts over, and its old vault is replaced when the change goes ahead. */
     if((!hadVault||!existing)&&!(await Crypt.setupDialog({pending:true,folder:hd.name,replacing:hadVault&&!existing}))){say('');return ''}
+    /* No question follows the encryption step: choosing the folder and setting its passphrase was the decision. A folder that holds notes is loaded (the notes in the app are not merged
+       into it; the browser's copy stays as a backup). An empty folder gets the browser's notes copied in. When the app is already on another folder, the new empty one starts empty. */
     if(existing){
-      if(!confirm(`“${hd.name}” already contains notes. Load them into the app?\n\nNotes currently in the app are not copied into it.`)){say('');return ''}
       started&&started();
       await working(()=>Store.attach(hd,{load:true}));
       return say(`Loaded ${notes.length} note${notes.length===1?'':'s'} from “${hd.name}”.`);
     }
-    let copy=false;
-    if(Store.mode==='folder')await working(()=>Store.loadAll(notes.filter(n=>!n.enc)));      // notes not read yet are read, so that they can be copied
-    const cp=Store.copyable().length,left=notes.length-cp;
-    if(cp)copy=confirm(`Copy the ${cp} note${cp===1?'':'s'} currently in the app into “${hd.name}”?${left?`\n\n(${left} encrypted or unread note${left===1?' stays':'s stay'} in the current folder.)`:''}\n\nOK = copy them. Cancel = start with an empty folder.`);
+    /* "On browser storage" means no folder is in use and none is remembered either (a remembered folder that is not reconnected yet shows its saved copy, which is not copied anywhere). */
+    const onBrowser=Store.mode==='browser'&&(()=>{try{return localStorage.getItem('keep-mode')!=='folder'}catch(e){return true}})();
+    const copy=onBrowser&&Store.copyable().length>0;
     started&&started();
     await working(()=>Store.attach(hd,{copy,report:t=>{out.textContent=t}}));
     return say(`Saving to “${hd.name}”. ${notes.length} note${notes.length===1?'':'s'} written.`);
@@ -63,6 +63,8 @@ function settingsDialog(){
   const d=openDialog({label:'Settings',panelClass:'dlg2',html:body(),onClose:()=>Host.render()});
   const draw=msg=>d.redraw(body(msg));
   const say=t=>{const r=d.panel.querySelector('.res');if(r)r.textContent=t};
+  if(Remember.present)Remember.refresh().then(()=>{if(!d.closed)draw()});            // the desktop app: what the key store says is shown, not what it said at start
+  d.panel.addEventListener('change',e=>{const el=e.target.closest('[data-s=enc-idle]');if(el){Crypt.setIdle(+el.value);say('The app will lock itself after '+el.options[el.selectedIndex].text+' without use.')}});
   d.panel.addEventListener('click',async e=>{
     const b=e.target.closest('[data-s]');if(!b)return;
     const k=b.dataset.s,out=d.panel.querySelector('.res');
@@ -76,6 +78,7 @@ function settingsDialog(){
       else if(k==='enc-setup'){await Crypt.setupDialog();draw()}
       else if(k==='enc-lock'){if(Store.crypto.unlocked)await Store.lock();else await Crypt.promptUnlock();draw()}
       else if(k==='enc-change'){await Crypt.changeDialog();draw()}
+      else if(k==='enc-remember'){await Crypt.toggleRemember();draw()}
       else if(k==='css'){await Store.rewriteStyles();say('Stylesheet rewritten.')}
       else if(k==='disc'){if(confirm('Stop using the folder? The files stay where they are.\n\nEverything this browser holds is cleared (the saved copy of your notes and any notes stored in this browser), and the app starts again with its two welcome notes.'))await Store.disconnect()}
       else if(k==='rebuild'){

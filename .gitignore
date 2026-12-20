@@ -1,4 +1,8 @@
 # Folders
+.vscode/
+**/node_modules
+**/desktop/build/
+**/desktop/dist/
 
 # WebStorm
 *.iml

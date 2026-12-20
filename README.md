@@ -29,12 +29,18 @@ It is plain HTML, CSS and JavaScript: no build step, no frameworks, no server, n
 
 ## Getting started
 
-1. Download or clone this repository. Alternatively, run it from [https://brentengelbrecht.github.io/lil-bro-keep](https://brentengelbrecht.github.io/lil-bro-keep/).
+1. Download or clone this repository. Alternatively, run it from https://lilbrokeep.github.io.
 2. Open `index.html` in **desktop Chrome**. You can double-click it (no web server needed).
 3. Start writing notes. Out of the box, they are saved in the browser.
 4. To keep your notes in a folder you can sync and back up, open **Settings** in the sidebar and choose a notes folder (see [Storage modes](#storage-modes)). A folder without encryption is first set up with a passphrase (see [Encryption](#encryption)).
 
 **Browser support.** Choosing a notes folder needs a browser feature that only desktop Chrome offers in practice. Safari, Firefox and phone browsers can still use the app in browser-storage mode, but not folder mode.
+
+**Desktop app.** A desktop version, built with Electron (in the `desktop/` folder) for macOS and Windows (Linux should work too), removes the two things a web page cannot: it remembers your notes folder, so there is no "reconnect" click, and it can remember your unlock. It needs Node.js 22.12 or newer.
+- **Try it:** in `desktop/`, run `npm install` once, then `npm start`.
+- **Build the app** (a normal app you double-click): `npm run build` in `desktop/`. The result is in `desktop/dist/`: `Lil Bro Keep.app` on a Mac, `lil-bro-keep.exe` in a folder on Windows. Build on each kind of computer you want it on. On a Mac it is signed so that it will start: pass `-- --identity="name of your certificate"` to use a self-made code signing certificate from Keychain Access (then the Keychain stops asking again after each rebuild), or leave it out for an ad-hoc signature. It is for your own computers: nothing is notarized or signed for other people.
+- **Your folder:** choose it once in Settings (a normal folder dialog). The app remembers where it is. If it is not there at the next start (a drive not connected), the app waits instead of switching to the browser's storage. The app keeps its own storage, separate from the browser version, so choose your folder again there.
+- **Remembered unlock:** in Settings, under Encryption, **Remember unlock on this computer** (off until you switch it on; you confirm with your passphrase) keeps your notes' key sealed by the operating system, in the macOS Keychain or protected by your Windows account, for 36 hours after you last used the app. While it is valid, starting the app opens your notes without the passphrase. Lock, the idle lock, switching it off, disconnecting or changing the folder, and 36 hours without use all delete it. The key stays on this computer only, never in your notes folder, so your sync service never sees it. On Windows, other programs running as you could read it, so use it only on a computer you trust. On Linux it works only where a secret store (GNOME Keyring or KWallet) is running. See `AGENTS.md`, section 3.7, for how it works.
 
 ---
 
@@ -219,10 +225,10 @@ Encryption protects the text, checklist, labels, links and attachments of your n
 - **Set up:** Settings → Encryption → *Set up encryption*. Choose a passphrase (about five random words is strong) and save the **recovery key** you are shown once. **A forgotten passphrase cannot be recovered**; the recovery key is the only way back in.
 - **After you unlock**, the app reads every encrypted note once in the background so that the sidebar lists all your labels, including those on notes far down the list; a note is only read, not kept open in memory, and clicking such a label shows its notes.
 - **Typing a passphrase twice** (setting up, changing it, setting a new one): a bar under the second box is green while the two match and red while they do not.
-- **Choosing a notes folder asks for encryption first.** When you choose a folder that has no encryption yet, the set-up dialog comes before anything else: you choose a passphrase and save the recovery key, and only then is the usual question about loading or copying notes asked. Cancelling stops the whole change and leaves the folder untouched. Notes you copy in from this browser are encrypted; notes already in the folder stay as they are.
+- **Choosing a notes folder asks for encryption first.** When you choose a folder that has no encryption yet, the set-up dialog comes before anything else: you choose a passphrase and save the recovery key, and then the folder is simply used: there is no further question about loading or copying notes. Cancelling the set-up dialog stops the whole change and leaves the folder untouched. Notes you copy in from this browser are encrypted; notes already in the folder stay as they are.
 - **New notes start encrypted.** Notes you already had stay as they are. In the editor, the **padlock** button next to the pin shows (closed = encrypted) whether the note is encrypted.
 - **Making a note unencrypted** (padlock → confirm) is permanent once it is saved: its text and attachments become readable files, and it can never be encrypted again.
-- **Locked and unlocked:** the app starts locked. Notes that are not encrypted work as usual; an encrypted note shows only "Encrypted note" until you unlock (open it, or use the lock button in the sidebar). The app locks itself after 5 minutes without use.
+- **Locked and unlocked:** the app starts locked. Notes that are not encrypted work as usual; an encrypted note shows only "Encrypted note" until you unlock (open it, or use the lock button in the sidebar). The app locks itself after 5 minutes without use (you can choose 5 or 15 minutes, 1, 4 or 8 hours in Settings; the desktop app starts at 4 hours). In the **desktop app** you can also switch on **Remember unlock on this computer** (see below), so that it does not start locked.
 - **In the folder:** an encrypted note's page shows only its dates, colour and pin state; everything else is an unreadable block. Attachments are encrypted `.enc` files. Short notes are padded so their length is not obvious. `vault.json` holds the keys, wrapped by your passphrase.
 - **Renaming or deleting a label** reaches encrypted notes even when the app is locked: the change is recorded, encrypted, in `actions.log` in the notes folder and done to those notes the next time you unlock (in the background; a note not opened yet is updated when it is read). Until then the old label name still shows on those notes.
 - **Forgot your passphrase?** Unlock with the recovery key (*Use recovery key* in the unlock dialog); the app then asks you to set a new passphrase. The same is in Settings → Encryption → *Change passphrase* → *Forgot your passphrase?*. The recovery key keeps working afterwards.
@@ -243,8 +249,8 @@ Encryption protects the text, checklist, labels, links and attachments of your n
 **Notes folder** keeps everything as files in a folder you choose. Choose **Settings → Choose notes folder…** and pick a sub-folder of your synced folder, for example `Dropbox/Keep-Notes`. (Chrome won't allow top-level Documents, Desktop or Downloads.)
 
 - A folder without encryption is first given it: the set-up dialog (passphrase and recovery key) comes before anything else, and cancelling stops the whole change (see [Encryption](#encryption)). A folder that has encryption asks for its passphrase once it is loaded.
-- If the folder already holds notes, the app **loads them**. Notes currently in the app are not merged in.
-- If the folder is empty, you can **copy** your current notes into it (notes from this browser are encrypted on the way in) or **start empty**. Your browser copy is left untouched as a backup until you disconnect. When you switch from one folder to another, encrypted or not-yet-read notes stay in the old folder and are not copied.
+- If the folder already holds notes, the app **loads them** (no question). Notes currently in the app are not merged in.
+- If the folder is empty, the notes currently in this browser are **copied** into it (encrypted on the way in); with no notes there, it starts empty. Your browser copy is left untouched as a backup until you disconnect. When you switch from one folder to another, the new empty folder **starts empty** and the old folder's notes stay where they are.
 - Other Settings actions: **Rescan folder**, **Rewrite stylesheet** and **Disconnect**.
 
 ### What's in the folder

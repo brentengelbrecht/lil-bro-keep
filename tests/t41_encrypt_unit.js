@@ -172,5 +172,36 @@ const b64len = s => Buffer.from(s.replace(/-/g,'+').replace(/_/g,'/'), 'base64')
     await rejects(E.unlock({ ...vault, version: 2 }, PASS), 'UNSUPPORTED_VERSION');
     await rejects(E.unlock({ ...vault, kdf: { ...vault.kdf, iterations: 1e12 } }, PASS), 'BAD_FORMAT');
   });
+  await t('remembering the key: export on unlock, restore only if it opens this vault', async () => {
+    const r = await E.createVault(PASS, { install: false });
+    const v = r.vault, other = (await E.createVault('another five random words here', { install: false })).vault;
+    E.lock();
+    const raw = await E.unlockAndExport(v, PASS);
+    assert.ok(raw instanceof Uint8Array && raw.length === 32, 'the raw key is 32 bytes');
+    assert.ok(E.isUnlocked(), 'unlockAndExport unlocks like unlock');
+    const { token } = await E.encryptBody('sealed with the exported key', 41);
+    E.lock();
+    await rejects(E.decryptBody(token, 41), 'LOCKED');
+    assert.strictEqual(await E.useRawKey(raw, v), true);
+    assert.strictEqual(await E.decryptBody(token, 41), 'sealed with the exported key', 'the restored key reads what the original wrote');
+    E.lock();
+    await rejects(E.unlockAndExport(v, 'not the passphrase at all'), 'WRONG_PASSPHRASE');
+    assert.ok(!E.isUnlocked(), 'a wrong passphrase leaves the app locked');
+    // a key that does not open this vault is refused and changes nothing
+    await rejects(E.useRawKey(rnd(32), v), 'WRONG_KEY'); assert.ok(!E.isUnlocked(), 'a wrong key does not unlock');
+    await rejects(E.useRawKey(raw, other), 'WRONG_KEY'); assert.ok(!E.isUnlocked(), "another vault's key check refuses it");
+    await rejects(E.useRawKey(rnd(31), v), 'BAD_FORMAT'); await rejects(E.useRawKey(rnd(33), v), 'BAD_FORMAT'); await rejects(E.useRawKey('abc', v), 'BAD_FORMAT');
+    const noLog = JSON.parse(JSON.stringify(v)); delete noLog.log;
+    await rejects(E.useRawKey(raw, noLog), 'BAD_FORMAT'); assert.ok(!E.isUnlocked(), 'a vault with no log key cannot be opened this way');
+    // the recovery key gives the same data key
+    const rawR = await E.unlockWithRecoveryKeyAndExport(v, r.recoveryKey);
+    assert.deepStrictEqual(Array.from(rawR), Array.from(raw), 'recovery key and passphrase open the same key');
+    E.lock();
+    await rejects(E.unlockWithRecoveryKeyAndExport(v, 'AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA'), 'WRONG_RECOVERY_KEY');
+    // changing the passphrase does not change the key: a remembered key stays valid
+    const v2 = await E.changePassphrase(v, PASS, 'brand new passphrase words here');
+    assert.strictEqual(await E.useRawKey(raw, v2), true, 'still valid after a passphrase change');
+    E.lock();
+  });
   console.log(`\n${passed} passed`);
 })();

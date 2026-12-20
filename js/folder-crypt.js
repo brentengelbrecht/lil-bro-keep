@@ -204,14 +204,40 @@ async function afterUnlock(){
   Host.crypt();
   setTimeout(()=>applyDeferredActions({labels:true}),0);      // in the background: the app is usable at once
 }
-async function unlockApp(passphrase){await LBE.unlock(VAULT,passphrase);await afterUnlock()}
-async function unlockWithRecovery(key){await LBE.unlockWithRecoveryKey(VAULT,key);await afterUnlock()}
+/* Desktop app, "remember this computer" switched on: an unlock by passphrase or recovery key also hands the key to the operating system (Remember, remember.js).
+   Failing to remember never fails the unlock. */
+async function keptUnlock(unlockOnly,unlockAndExport){
+  if(await Remember.wanted()){
+    const raw=await unlockAndExport();
+    if(!(await Remember.save(VAULT,raw)))toast('Unlocked, but the unlock could not be remembered on this computer.');
+  }else await unlockOnly();
+  await afterUnlock();
+}
+async function unlockApp(passphrase){await keptUnlock(()=>LBE.unlock(VAULT,passphrase),()=>LBE.unlockAndExport(VAULT,passphrase))}
+async function unlockWithRecovery(key){await keptUnlock(()=>LBE.unlockWithRecoveryKey(VAULT,key),()=>LBE.unlockWithRecoveryKeyAndExport(VAULT,key))}
+/* At start (desktop app): a remembered, unexpired key that opens this vault unlocks the app without asking. Any problem at all leaves the passphrase prompt. */
+async function rememberedUnlock(){
+  if(!VAULT||LBE.isUnlocked()||!Remember.present)return false;
+  try{
+    if(await Remember.wanted()&&await Remember.restore(VAULT)){await afterUnlock();return true}
+    const why=await Remember.why();if(why)toast(why);                  // asked for the passphrase although remembering is on: say why
+    return false;
+  }catch(e){quiet('a remembered unlock that does not work falls back to the passphrase',e);LBE.lock();return false}
+}
+/* Switching it on while the app is unlocked: the passphrase is asked again (the key in use cannot be read out), which also confirms it is really the owner. */
+async function rememberNow(passphrase){
+  if(!VAULT||!Remember.present)throw LBE.EncryptError('BAD_FORMAT','Remembering needs the desktop app and an encrypted folder.');
+  const raw=await LBE.unlockAndExport(VAULT,passphrase);
+  await Remember.enable(true);
+  if(!(await Remember.save(VAULT,raw))){await Remember.enable(false);throw new Error('The key could not be sealed by the operating system.')}
+}
 /* Locks: pending changes are written first (they need the key), then the key and every decrypted note are dropped from memory. The note being edited is
    left as it is; saving it later asks for the passphrase again. */
 async function lockApp(){
   if(!LBE.isUnlocked())return;
   await flush();
   LBE.lock();LOG=null;
+  await Remember.forget();                                           // Lock, the idle lock and a folder change all delete the remembered key
   const keep=Host.editingNote();
   for(const n of notes){
     if(!n.enc||n.stub||n===keep||lastW.get(n.id)!==sigOf(n))continue;      // a note with changes that could not be written is not dropped

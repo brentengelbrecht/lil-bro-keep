@@ -73,6 +73,7 @@ const Store={
   copyable:()=>copyableNotes(),
   setupEncryption:p=>setupEncryption(p),          // creates the vault; resolves with the recovery key (shown once)
   unlock:p=>unlockApp(p), unlockWithRecoveryKey:k=>unlockWithRecovery(k), lock:()=>lockApp(),
+  rememberUnlock:p=>rememberNow(p),               // desktop app: seal the key for this computer (asks for the passphrase again)
   changePassphrase:(a,b)=>changePassphraseApp(a,b),
   resetPassphrase:(key,next)=>resetPassphraseApp(key,next),      // forgotten passphrase: the recovery key sets a new one
   relabel:(a,b)=>relabelStored(a,b),             // a label was renamed or removed: bring stored notes in line

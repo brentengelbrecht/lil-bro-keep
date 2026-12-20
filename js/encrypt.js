@@ -429,6 +429,57 @@
     return true;
   }
 
+  // --------------------------------------------- remembering the key (desktop app only)
+  /*
+   * The desktop app can keep the data key in the operating system's key store (macOS Keychain, Windows DPAPI) so that the passphrase is not asked on every start.
+   * The key in use is always non-extractable, so a page cannot read it. These three functions are the only way the raw bytes ever leave or enter:
+   * unlockAndExport and unlockWithRecoveryKeyAndExport unlock exactly like unlock and unlockWithRecoveryKey (only for someone who has just typed the passphrase or
+   * recovery key) and also return the 32 raw bytes, which the caller hands straight to the key store; useRawKey puts such bytes back to use, but only after
+   * proving they open this vault, so a wrong or stale key can never be used to write notes that the real key could not read.
+   */
+  async function installExtractable(extractableKey) {
+    var raw = new Uint8Array(await subtle().exportKey('raw', extractableKey));
+    dataKey = await subtle().importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+    return raw;
+  }
+
+  /** Unlock with the passphrase and return the raw key bytes (a Uint8Array of 32). Throws WRONG_PASSPHRASE. */
+  async function unlockAndExport(vaultOrJson, passphrase) {
+    var vault = parseVault(vaultOrJson);
+    var kek = await deriveKeyFromPassphrase(passphrase, b64uDecode(vault.kdf.salt), vault.kdf.iterations);
+    var key;
+    try {
+      key = await unwrapDataKey(vault.wrappedKey, kek, AAD_VAULT_PASSPHRASE, true);
+    } catch (e) {
+      if (e && e.code) throw e;
+      throw EncryptError('WRONG_PASSPHRASE', 'Wrong passphrase.');
+    }
+    return installExtractable(key);
+  }
+
+  /** Unlock with the recovery key and return the raw key bytes. Throws WRONG_RECOVERY_KEY. */
+  async function unlockWithRecoveryKeyAndExport(vaultOrJson, recoveryKey) {
+    return installExtractable(await unwrapWithRecovery(parseVault(vaultOrJson), recoveryKey, true));
+  }
+
+  /**
+   * Unlock with raw key bytes kept earlier. The bytes must open this vault (checked against the vault's log key, which only the data key can decrypt),
+   * otherwise nothing changes and WRONG_KEY is thrown. A vault without a log key has nothing to check against, so it cannot be opened this way.
+   */
+  async function useRawKey(raw, vaultOrJson) {
+    var vault = parseVault(vaultOrJson);
+    if (!(raw instanceof Uint8Array) || raw.length !== 32) throw EncryptError('BAD_FORMAT', 'A remembered key must be 32 bytes.');
+    if (!vault.log) throw EncryptError('BAD_FORMAT', 'This vault has nothing to check a remembered key against.');
+    var key = await subtle().importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+    try {
+      await subtle().decrypt({ name: 'AES-GCM', iv: b64uDecode(vault.log.priv.iv), additionalData: utf8(AAD_VAULT_LOGKEY) }, key, b64uDecode(vault.log.priv.data));
+    } catch (e) {
+      throw EncryptError('WRONG_KEY', 'The remembered key does not open this vault.');
+    }
+    dataKey = key;
+    return true;
+  }
+
   async function rewrapForPassphrase(vault, extractableKey, newPassphrase) {
     requireStrong(newPassphrase);
     var salt = randomBytes(SALT_BYTES);
@@ -646,6 +697,9 @@
     openLogEntries: openLogEntries,
     unlock: unlock,
     unlockWithRecoveryKey: unlockWithRecoveryKey,
+    unlockAndExport: unlockAndExport,
+    unlockWithRecoveryKeyAndExport: unlockWithRecoveryKeyAndExport,
+    useRawKey: useRawKey,
     changePassphrase: changePassphrase,
     resetPassphraseWithRecoveryKey: resetPassphraseWithRecoveryKey,
     lock: lock,

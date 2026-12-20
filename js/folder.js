@@ -79,7 +79,7 @@ async function loadFolder(opts){
   await loadVault();
   Host.crypt();
   runReconcile();
-  if(opts&&opts.unlock&&VAULT&&!LBE.isUnlocked())setTimeout(async()=>{await Host.unlock({once:true});Host.ready()},0);      // unlocking comes first: an unsaved draft of an encrypted note needs the key
+  if(opts&&opts.unlock&&VAULT&&!LBE.isUnlocked())setTimeout(async()=>{if(!(await rememberedUnlock()))await Host.unlock({once:true});Host.ready()},0);      // unlocking comes first: an unsaved draft of an encrypted note needs the key
   else Host.ready();
 }
 
@@ -204,9 +204,9 @@ async function reconcile(){
   const byId=new Map(notes.map(n=>[n.id,n])),base=new Map(notes.map(n=>[n.id,n.fs?n.fs.join():''])),seen=new Set(),changes=[],bad=new Set();
   for await(const pg of eachPage()){
     seen.add(pg.id);
-    const f=await pg.entry.getFile(),fs=[f.lastModified,f.size],cur=byId.get(pg.id);
+    const st=pg.entry.stat?await pg.entry.stat():await pg.entry.getFile(),fs=[st.lastModified,st.size],cur=byId.get(pg.id);      // stat(): the desktop app reads a page over a bridge, so it only does so when the page changed
     if(cur&&cur.fs&&cur.fs.join()===fs.join())continue;
-    let n=null;try{n=await parseNoteAsync(await f.text(),pg.name);if(n){n.fs=fs;changes.push(n)}}catch(err){quiet('a page that cannot be read is reported as unreadable',err)}
+    let n=null;try{const f=pg.entry.stat?await pg.entry.getFile():st;n=await parseNoteAsync(await f.text(),pg.name);if(n){n.fs=fs;changes.push(n)}}catch(err){quiet('a page that cannot be read is reported as unreadable',err)}
     if(!n)bad.add(pg.dir+'/'+pg.name);
   }
   warnUnreadable(bad);
@@ -282,6 +282,7 @@ async function reconnectFolder(){
 /* Stops using the folder and clears everything this browser holds (the saved copy, browser-stored notes and labels, their media), so the app starts again
    from its first view: the two welcome notes. The files in the folder are not touched. */
 async function disconnectFolder(){
+  await Remember.forget();
   try{await kvDel('dir');await kvDel('cache')}catch(e){quiet('nothing remembered to forget',e)}
   try{['keep-mode','keep-notes','keep-labels','keep-draft','keep-vault'].forEach(k=>localStorage.removeItem(k))}catch(e){quiet('storage is unavailable',e)}
   try{await idb('readwrite',s=>s.clear())}catch(e){quiet('the media store is unavailable',e)}
@@ -302,6 +303,7 @@ async function inspectFolder(hd){
    o.report(text) is told how far it has got. */
 async function attachFolder(hd,o){
   const say=o.report||(()=>{});
+  await Remember.forget();                                 // a key remembered for the old folder is of no use for the new one
   const fresh=await commitPendingEncryption(hd);          // encryption chosen while picking the folder: its vault goes into the folder first
   if(o.load){ROOT=hd;await kvSet('dir',hd);await loadFolder({unlock:!fresh});if(fresh)adoptPendingEncryption();return}
   if(o.copy){
