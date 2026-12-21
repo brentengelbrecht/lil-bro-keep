@@ -27,6 +27,10 @@ cases=[   # (title, page content, json text, json rich html or None, expected bo
  ('L12 link',          'See https://example.com/a<br>second line<br>third','See https://example.com/a\nsecond line\nthird',None,'See https://example.com/a\nsecond line\nthird',True),
  ('L13 nbsp',          'a&nbsp;b<br>c<br>d',                              'a b\nc\nd',                       None, 'a b\nc\nd', False),
  ('L14 html only',     'one<br>two<br>three',                             None,                              None, 'one\ntwo\nthree', False),
+ ('L15 br between p',  '<p>A</p><br><p>B</p>',                            None,                              None, 'A\n\nB', False),             # how Keep writes a blank line: one empty line
+ ('L16 two br between','<p>A</p><br><br><p>B</p>',                       None,                              None, 'A\n\n\nB', False),
+ ('L17 br then text',  '<div>A</div><br>text',                            None,                              None, 'A\n\ntext', False),
+ ('L18 br inside p',   '<p>A<br>B</p><br><p>C</p>',                       None,                              None, 'A\nB\n\nC', False),
 ]
 with session() as s:
     pg,ev=s.pg,s.evaluate
@@ -70,4 +74,22 @@ with session() as s:
     ok(sp['ts']==ev("new Date(2026,9,28,19,20,23).getTime()"),"and its date and time (28 Oct 2026, 19:20:23, local time)")
     mx=g('Mixed'); ok(mx['items']==[['Done thing',True],['Open thing',False]],f"ticked and unticked items keep their state ({mx['items']})")
     pr=g('Prose'); ok(pr['body']=='First line\nSecond line\n\nFourth line',f"a real text note, one <p> per line: {pr['body']!r}")
+    # a whole real note supplied by the owner (9 Jun 2025): <p> per line, <br> between paragraphs as the blank lines, indented lines, an em dash, colour YELLOW
+    PB=lambda t: PP(t)
+    FOCUS=(PB('Pray parable of the sower')+'<br>'+PB('Luke 8:12-15')+PB('Along the road: Word snatched from the heart, so that they would not believe')
+      +PB('On rocky places: receive the Word with joy when they hear, but have no root, fall away in the time of testing')
+      +PB('Among the thorns: hear the Word, but choked by the cares, riches, pleasures of life, and do not mature')
+      +PB('In the good soil: hear the Word and keep it in a heart good and worthy, and bear fruit through endurance, perseverance, patience, steadfastness (hupomoné)')
+      +'<br>'+PB('—')+'<br>'+PB('To pray for the people in the Monksland group:')+PB('    More of the Spirit')+PB('    More revelation')+PB('    More healing')+'<br>'+PB('What about Barley Fields?')+PB('    Opportunity'))
+    FOCUS_PAGE='<body><div class="note YELLOW"><div class="heading"><div class="meta-icons">\n\n</div>\n9 Jun 2025, 08:20:12</div>\n<div class="title">You asked for a focus</div>\n<div class="content">'+FOCUS+'</div>\n\n\n</div></body>'
+    WANT=("Pray parable of the sower\n\nLuke 8:12-15\nAlong the road: Word snatched from the heart, so that they would not believe\n"
+      "On rocky places: receive the Word with joy when they hear, but have no root, fall away in the time of testing\n"
+      "Among the thorns: hear the Word, but choked by the cares, riches, pleasures of life, and do not mature\n"
+      "In the good soil: hear the Word and keep it in a heart good and worthy, and bear fruit through endurance, perseverance, patience, steadfastness (hupomoné)\n"
+      "\n—\n\nTo pray for the people in the Monksland group:\n    More of the Spirit\n    More revelation\n    More healing\n\nWhat about Barley Fields?\n    Opportunity")
+    pg.click('#impbtn'); pg.wait_for_selector('#fi',state='attached'); pg.set_input_files('#fi',[F('focus.html',FOCUS_PAGE)]); s.settle(); s.pause(1200); s.settle()
+    s.until("notes.some(n=>n.title==='You asked for a focus')",timeout=20000); s.settle()
+    fo=ev("()=>{const n=notes.find(n=>n.title==='You asked for a focus');return {body:n.body,color:n.color,ts:n.ts,list:!!n.isList,pin:!!n.pinned,html:n.html||''}}")
+    ok(fo['body']==WANT,f"the owner's real note: every line, one blank line where Keep has a <br> between paragraphs, indentation kept")
+    ok(fo['color']==3 and fo['ts']==ev("new Date(2025,5,9,8,20,12).getTime()") and not fo['list'] and not fo['pin'],"and its colour (YELLOW), its date (9 Jun 2025, 08:20:12) and that it is a plain note")
 finish()

@@ -16,7 +16,14 @@ function richFrom(root){
         if(parts.length>1)started=true;
       }else if(c.nodeType===1){
         const tag=c.tagName.toLowerCase();
-        if(tag==='br'){if(blk&&last)return;if(needNL){nl();needNL=false}started=true;fresh=false;nl()}
+        if(tag==='br'){
+          if(blk&&last)return;
+          started=true;fresh=false;
+          /* A <br> straight after a block (<p>A</p><br><p>B</p>, which is how Google Keep writes a blank line) is one empty line, as a browser draws it: the block's own end is the
+             only line break it adds, and whatever comes next (needNL stays set) ends the empty line. Two of them are two empty lines. */
+          if(needNL){nl();return}
+          nl();
+        }
         else if(BLOCK.test(tag)){if(started&&!fresh)nl();started=true;needNL=false;fresh=true;walk(c,k,true,hf);fresh=false;needNL=true}
         else if(tag==='a')walk(c,k,blk&&last,safeHref(c.getAttribute('href'))||hf);
         else{
