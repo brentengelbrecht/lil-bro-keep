@@ -47,4 +47,24 @@ function placeNote(all,id,prevId){
   return out;
 }
 
-if(typeof module!=='undefined')module.exports={ORD,orderKey,byOrder,topKey,placeNote};
+/* ---------- checklist items ----------
+   A checklist is an array; an item is moved by index. A "gap" is a place between items: gap 0 is above the first item, gap n (the length) is below the last. */
+
+/* The list with item `from` moved into `gap` (counted in the list as it is before the move). Returns {items,to}: a new array holding the same item objects, and the item's new
+   index. Dropping an item into the gap right above or right below itself changes nothing (the same array comes back). Bad numbers change nothing either. */
+function moveItemTo(items,from,gap){
+  const n=items.length;
+  if(!Number.isInteger(from)||!Number.isInteger(gap)||from<0||from>=n||gap<0||gap>n)return{items,to:from};
+  if(gap===from||gap===from+1)return{items,to:from};
+  const out=items.slice(),[it]=out.splice(from,1),to=gap>from?gap-1:gap;
+  out.splice(to,0,it);
+  return{items:out,to};
+}
+/* One step up (dir -1) or down (dir +1), as the arrow keys do. Returns null at either end. */
+function stepItem(items,from,dir){
+  const to=from+dir;
+  if(!Number.isInteger(from)||(dir!==-1&&dir!==1)||from<0||from>=items.length||to<0||to>=items.length)return null;
+  return moveItemTo(items,from,dir<0?to:to+1);
+}
+
+if(typeof module!=='undefined')module.exports={ORD,orderKey,byOrder,topKey,placeNote,moveItemTo,stepItem};

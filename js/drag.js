@@ -4,7 +4,8 @@
      - touch:        press and hold starts a drag; moving before the hold is up means the person is scrolling, so nothing starts
      - while dragging: the pointer is captured, touch scrolling is blocked, Escape cancels, the page scrolls near the edges
      - afterwards:   the click that follows a drag is swallowed so it cannot open the note or viewer under the pointer
-   Options: o.hold (ms), o.distance (px), o.slop (px), o.holdMouse (bool); defaults are in DRAG below.
+   Options: o.hold (ms), o.distance (px), o.slop (px), o.holdMouse (bool), o.touchNow (bool); defaults are in DRAG below.
+   o.touchNow: for a dedicated drag handle (which has touch-action:none, so a touch on it cannot be a scroll): touch starts a drag by moving, like a mouse, instead of press-and-hold.
    The caller supplies what is specific (all coordinates are client coordinates):
      o.pick(e)        which element does this press grab? null means ignore it (not allowed now, or a button was pressed)
      o.begin(g)       the drag starts. g = {el, id of pointer, x0,y0 (press point), x,y (now)}; the caller may add its own fields to g.
@@ -68,7 +69,7 @@ function dragGesture(root,o){
     if(e.button!==0||pend||g)return;
     const el=o.pick(e);if(!el)return;
     pend={el,pid:e.pointerId,type:e.pointerType,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};
-    if(e.pointerType==='touch'||o.holdMouse)pend.timer=setTimeout(start,hold);
+    if((e.pointerType==='touch'&&!o.touchNow)||o.holdMouse)pend.timer=setTimeout(start,hold);
     if(e.pointerType==='touch')document.addEventListener('touchmove',onTouch,{passive:false});
   });
   root.addEventListener('pointermove',e=>{
@@ -79,7 +80,7 @@ function dragGesture(root,o){
     if(!pend||e.pointerId!==pend.pid)return;
     pend.x=e.clientX;pend.y=e.clientY;
     const far=Math.hypot(pend.x-pend.x0,pend.y-pend.y0);
-    if(pend.type==='touch'){if(far>slop)dropPending()}      // moving before the hold is up: a scroll
+    if(pend.type==='touch'&&!o.touchNow){if(far>slop)dropPending()}      // moving before the hold is up: a scroll
     else if(far>=movePx)start();
   });
   root.addEventListener('pointerup',e=>{

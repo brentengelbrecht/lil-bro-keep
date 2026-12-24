@@ -214,6 +214,23 @@ Notes:
 
 ---
 
+## M. Re-arranging checklist items (AGENTS 5.2)
+
+The tests drive a mouse, a simulated finger and the keyboard in a headless browser. These need a real device and a real screen reader.
+
+- [ ] **M1. Mouse.** Open a checklist with 5 or more items. Drag an item by the six dots at the far left to another place. *Expect:* the item dims where it is, a small chip follows the pointer, a line shows where it will land, and dropping puts it there; ticked items stay ticked. Press Escape in the middle of a drag: nothing moves.
+- [ ] **M2. Touch screen** (a real phone or tablet, in the browser or the desktop app on a touch laptop). Press the dots and move **without waiting**. *Expect:* the item moves with your finger; the page does not scroll under it. Then swipe on an item's **text**: *expect* the list scrolls and nothing is dragged.
+- [ ] **M3. A long list.** With 30 or more items, drag one towards the bottom edge of the open note and hold. *Expect:* the note scrolls and the item can be dropped far down.
+- [ ] **M4. Feel.** Is the handle easy to find and to hit with a finger (24 pixels wide)? Is it too faint (it is lighter until you point at it)? *Record* what you would change.
+- [ ] **M5. Keyboard.** Tab to a handle (it is the first stop on each item). *Expect:* a focus ring. Up and Down move the item one place; focus stays on it.
+- [ ] **M6. Screen reader** (VoiceOver or NVDA). *Expect:* the handle is announced as a button named "Move item up or down (drag, or press the Up and Down arrow keys)", and after each move it says "Moved to position N of M".
+- [ ] **M7. Saved.** Re-arrange, close the note, reopen it, and (in folder mode) check the note's page in the folder: *expect* the new order.
+- [ ] **M8. Other places.** A card in the main grid has no handle; a single-item list hides its handle; the order also survives importing/exporting.
+
+Notes:
+
+---
+
 ## Result
 
 | Section | Passed | Failed | Skipped |
@@ -230,5 +247,6 @@ Notes:
 | J Remembered unlock (stage 3) | | | |
 | K Notes folder (stage 2) | | | |
 | L Built apps (stage 4) | | | |
+| M Checklist item handle | | | |
 
 Anything that failed or looked wrong:

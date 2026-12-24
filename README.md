@@ -179,6 +179,7 @@ The editor never grows taller than the window; the note scrolls, not the picture
 
 ### Checklists
 Switch a note between text and checklist at any time without losing content. Enter adds a new item after the current one. Tick items off, remove them with their ×.
+- **Re-arrange items** with the handle (the six dots) at the far left of each item. Press it and drag: the item dims where it is, a small preview follows the pointer, and a line shows where it will land. Drop it there, or press **Escape** to cancel. On a touch screen just press the handle and move; no waiting is needed, and touching an item's text never starts a drag. The editor scrolls when you drag near its top or bottom edge, so long lists work. **From the keyboard:** Tab to a handle and press **Up** or **Down** (or Alt+Up / Alt+Down); the app says where the item went. A list of one item has nothing to move, so its handle is hidden. Ticks and any text you have just typed go with the item.
 
 ### Links
 - A web address typed in the text becomes a link when you press space or Enter. Links open in a new tab when clicked.

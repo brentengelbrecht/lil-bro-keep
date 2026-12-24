@@ -83,6 +83,18 @@ li.d span,.li.d .x{text-decoration:line-through;opacity:.6}
 .editor textarea{color:var(--note-fg);width:100%;border:0;background:none;outline:0;resize:none;min-height:60px;padding:var(--sp-1) 0;font-size:var(--fs-body);line-height:var(--lh-body)}
 ::placeholder{color:var(--mut);opacity:.9}
 .li{display:flex;align-items:center;gap:var(--sp-1);margin-left:-6px}
+.lis{position:relative}
+/* the handle at the far left of a checklist item in the editor (listdrag.js) */
+.li .lh{width:24px;height:26px;display:grid;place-items:center;flex:none;border:0;background:none;padding:0;border-radius:var(--r-sm);color:#80868b;opacity:.45;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;transition:opacity .15s,color .15s}
+.li:hover .lh,.li .lh:focus-visible,.li .lh:hover{opacity:1}
+.li .lh:hover{color:var(--ink-2);background:var(--hover-2)}
+@media (hover:none){.li .lh{opacity:.75}}
+.lis.one .lh{visibility:hidden}                               /* one item has nothing to be moved past */
+.li.dragging{opacity:.35}
+.ldragging,.ldragging *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+.ldrag{position:fixed;left:0;top:0;z-index:2000;pointer-events:none;display:flex;align-items:center;gap:var(--sp-1);padding:4px 8px 4px 6px;border-radius:var(--r-md);box-shadow:var(--shadow);opacity:.96;box-sizing:border-box;white-space:nowrap;overflow:hidden}
+.ldrag span{overflow:hidden;text-overflow:ellipsis}
+.lins{position:fixed;z-index:1999;height:3px;border-radius:2px;background:var(--accent-dark);box-shadow:0 0 0 1px rgba(255,255,255,.85);pointer-events:none}
 .li .x{color:var(--note-fg);flex:1;min-width:0;border:0;background:none;outline:0;padding:var(--sp-1) 0;font-size:var(--fs-body);line-height:var(--lh-body)}
 .add{display:flex;align-items:center;gap:var(--sp-2);color:var(--mut);padding:6px 0 6px 0;margin-left:2px}
 .bar{position:relative;display:flex;align-items:center;gap:2px;margin:4px -10px 0 -10px}

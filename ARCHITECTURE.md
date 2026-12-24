@@ -42,6 +42,7 @@ Scripts, in load order:
 | `drafts.js` | editor drafts (see AGENTS.md): a plain-text copy of the open note in localStorage until it is saved, a Web Lock per session to tell a crash from an open tab, and the continue/discard prompt at start. Uses `Store` and the editor's `api.sync` |
 | `crypt-ui.js` | the encryption dialogs (set up with strength meter and recovery key, unlock, change passphrase, set a new passphrase with the recovery key, confirm "remember unlock"), the settings rows (idle lock choice; the remember switch in the desktop app), the sidebar lock button and the idle lock. Reaches the engine only through `Store` and `Remember` |
 | `capture.js` | getting attachments into a note: name clashes (`uniqueName`), the replace-or-keep-both question (`askReplace`), the camera (`takePhoto`) |
+| `listdrag.js` | `checklistEditor()`: re-arranging checklist items in the editor by their handle (the mouse/touch drag with a preview and an insertion line, and the arrow keys). Uses `dragGesture` and `moveItemTo` / `stepItem` (`order.js`); the editor supplies what is specific to it |
 | `gallery.js` | image rows (`groupRows`, `galleryHTML`, `galleryWire`), what is specific to dragging images and moving them with the keyboard (`galleryEditor`), and the full-window image viewer |
 | `vgrid.js` | the virtual masonry grid: only cards near the viewport exist; what is specific to dragging cards (slot, placeholder); keyboard movement between cards |
 | `recorder.js` | `createRecorder()`: voice recording for a note |

@@ -14,7 +14,7 @@ function editorHTML(n,isNew,pal){
     <div class="ebody">
     <input class="t" placeholder="Title" value="${h(n.title)}" aria-label="Title">
     <div>${n.isList
-      ?n.items.map((it,i)=>`<div class="li${it.d?' d':''}"><button class="ck" data-e="tick" data-i="${i}" aria-label="Toggle item">${ic(it.d?'cbx':'cb0',18)}</button><input class="x" data-i="${i}" value="${h(it.t)}" placeholder="List item"><button class="ck" data-e="rm" data-i="${i}" aria-label="Remove item">${ic('close',18)}</button></div>`).join('')+`<button class="add" data-e="add">${ic('add',18)} List item</button>`
+      ?`<div class="lis${n.items.length<2?' one':''}">`+n.items.map((it,i)=>`<div class="li${it.d?' d':''}"><button class="lh" data-i="${i}" aria-label="Move item up or down (drag, or press the Up and Down arrow keys)" title="Drag to move">${ic('grip',18)}</button><button class="ck" data-e="tick" data-i="${i}" aria-label="Toggle item">${ic(it.d?'cbx':'cb0',18)}</button><input class="x" data-i="${i}" value="${h(it.t)}" placeholder="List item"><button class="ck" data-e="rm" data-i="${i}" aria-label="Remove item">${ic('close',18)}</button></div>`).join('')+'</div>'+`<button class="add" data-e="add">${ic('add',18)} List item</button>`
       :`<div class="rt" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note" data-ph="${isNew?'New note…':'Note'}">${rtHTML(n)}</div>`}</div>
     </div>
     </div>
@@ -233,6 +233,17 @@ function editor(n,isNew,done){
     commit:(ids,id)=>{
       reorderImages(n,ids);fillAtt();
       const t=[...el.querySelectorAll('.gal .gt')].find(x=>x.dataset.id===id);if(t)t.focus({preventScroll:true});
+    }
+  });
+  /* Checklist items are re-arranged by the handle at the left of each: dragging (listdrag.js) or the arrow keys on the focused handle */
+  checklistEditor(el,{
+    count:()=>n.items.length,
+    sync,
+    commit:(from,gap)=>{n.items=moveItemTo(n.items,from,gap).items;draw();fillDate()},
+    step:(from,dir)=>{
+      sync();const r=stepItem(n.items,from,dir);if(!r)return;
+      n.items=r.items;draw(`.lh[data-i="${r.to}"]`);fillDate();
+      msg(`Moved to position ${r.to+1} of ${n.items.length}`);
     }
   });
   /* what the page needs from an open editor */
