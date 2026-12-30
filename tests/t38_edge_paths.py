@@ -115,10 +115,10 @@ with sync_playwright() as p:
     ok(ev("notes.length")==2,"the app still has all its notes")
     # ============ folder mode: stop using the folder ============
     pg.click('#setbtn'); pg.wait_for_timeout(400)
-    pg.once('dialog',lambda d:d.dismiss()); pg.click('[data-s=disc]'); pg.wait_for_timeout(500)
+    pg.once('dialog',lambda d:d.dismiss()); pg.click('[data-tab=advanced]'); pg.click('[data-s=disc]'); pg.wait_for_timeout(500)
     ok(ev("MODE")=='folder',"saying no to 'Stop using the folder' changes nothing")
     pg.once('dialog',lambda d:d.accept())
-    with pg.expect_navigation(): pg.click('[data-s=disc]')
+    with pg.expect_navigation(): pg.click('[data-tab=advanced]'); pg.click('[data-s=disc]')
     pg.wait_for_timeout(900)
     ok(ev("[MODE,localStorage.getItem('keep-mode')]")==['browser',None],f"saying yes goes back to the notes stored in the browser ({ev('[MODE,localStorage.getItem(\"keep-mode\")]')})")
     # ---- the editor shows "Created <date>" or, once the note was modified after it was created, "Edited <date>"

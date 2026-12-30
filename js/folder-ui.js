@@ -46,17 +46,30 @@ async function pickFolder(out,started){          // started() is called once the
 
 /* ---------- settings dialog ---------- */
 function settingsDialog(){
+  /* Settings are grouped into tabs: Storage (where the notes are kept), Security (encryption, locking, remembered unlock) and Advanced (folder maintenance). Security and Advanced
+     only exist once a folder is connected, so in a browser, or while waiting for the folder, there is one group and no tab bar. All the panels are in the page; switching only
+     shows one and hides the others (no redraw, so keyboard focus stays on the tab). `tab` outlives a redraw, so an action in a panel leaves you where you were. */
+  let tab='storage';
+  const TABS=[['storage','Storage'],['security','Security'],['advanced','Advanced']];
   const body=msg=>{
     const ok=Store.canUseFolder,inF=Store.mode==='folder'||Store.state==='perm';     // worked out each time, so the dialog is right after a folder is chosen
     const conn=Store.mode==='folder',name=inF&&Store.folderName;
+    const panels={
+      storage:`<div class="tile${name?' on':''}">${ic('folder',26)}<span><b>${name?h(Store.folderName):'This browser only'}</b><span class="sub"><i class="dot${conn?'':name?' warn':' off'}"></i>${name?(conn?'Connected: each note is saved as a web page in this folder.':'Waiting for folder access: each note is saved as a web page in this folder.'):'Notes are kept in this browser only. Choose a folder to save them as web pages that a sync service can back up.'}</span></span></div>
+        ${name?'<p class="hint">Point Dropbox, Google Drive or iCloud at that folder to sync.</p>':''}
+        ${ok?'':'<p class="hint">Folder storage needs desktop Chrome.</p>'}
+        ${inF&&!Desk.present?'<p class="hint">If Chrome asks about folder access when you open the app, choose “Allow on every visit” so it reconnects by itself.</p>':''}
+        <button class="big${inF?' out':''}" data-s="choose"${ok?'':' disabled'}>${inF?'Change folder…':'Choose notes folder…'}</button>`,
+      security:conn?Crypt.settingsHTML():'',
+      advanced:conn?`<div class="alist"><button class="arow" data-s="rebuild" title="Read every note page in the folder and rebuild the list">Rescan folder<u>›</u></button><button class="arow" data-s="css" title="Write a fresh styles.css into the folder">Rewrite stylesheet<u>›</u></button><button class="arow x" data-s="disc" title="Stop saving to the folder and go back to this browser only">Disconnect folder<u>›</u></button></div>
+        <p class="hint">Rescan reads every note page in the folder again. Rewrite stylesheet replaces the folder's styles.css. Disconnect stops saving to the folder (its files stay where they are).</p>`:''
+    };
+    const shown=TABS.filter(([id])=>panels[id]);
+    if(!shown.some(([id])=>id===tab))tab='storage';
+    const bar=shown.length>1?`<div class="tabs" role="tablist" aria-label="Settings sections">${shown.map(([id,label])=>`<button role="tab" id="st-${id}" data-tab="${id}" aria-selected="${id===tab}" aria-controls="sp-${id}" tabindex="${id===tab?0:-1}">${label}</button>`).join('')}</div>`:'';
+    const part=([id])=>shown.length>1?`<div class="sp" role="tabpanel" id="sp-${id}" aria-labelledby="st-${id}"${id===tab?'':' hidden'}>${panels[id]}</div>`:`<div class="sp">${panels[id]}</div>`;
     return `<span class="dic">${ic('gear',22)}</span><h3>Settings</h3>
-    <div class="tile${name?' on':''}">${ic('folder',26)}<span><b>${name?h(Store.folderName):'This browser only'}</b><span class="sub"><i class="dot${conn?'':name?' warn':' off'}"></i>${name?(conn?'Connected: each note is saved as a web page in this folder.':'Waiting for folder access: each note is saved as a web page in this folder.'):'Notes are kept in this browser only. Choose a folder to save them as web pages that a sync service can back up.'}</span></span></div>
-    ${name?'<p class="hint">Point Dropbox, Google Drive or iCloud at that folder to sync.</p>':''}
-    ${ok?'':'<p class="hint">Folder storage needs desktop Chrome.</p>'}
-    ${inF?'<p class="hint">If Chrome asks about folder access when you open the app, choose “Allow on every visit” so it reconnects by itself.</p>':''}
-    <button class="big${inF?' out':''}" data-s="choose"${ok?'':' disabled'}>${inF?'Change folder…':'Choose notes folder…'}</button>
-    ${conn?Crypt.settingsHTML():''}
-    ${conn?`<p class="cap">Advanced</p><div class="alist"><button class="arow" data-s="rebuild" title="Read every note page in the folder and rebuild the list">Rescan folder<u>›</u></button><button class="arow" data-s="css" title="Write a fresh styles.css into the folder">Rewrite stylesheet<u>›</u></button><button class="arow x" data-s="disc" title="Stop saving to the folder and go back to this browser only">Disconnect folder<u>›</u></button></div>`:''}
+    ${bar}${shown.map(part).join('')}
     <p class="res" aria-live="polite">${h(msg||'')}</p>
     <div class="cl"><button class="done" data-s="x">Close</button></div>`;
   };
@@ -64,6 +77,19 @@ function settingsDialog(){
   const draw=msg=>d.redraw(body(msg));
   const say=t=>{const r=d.panel.querySelector('.res');if(r)r.textContent=t};
   if(Remember.present)Remember.refresh().then(()=>{if(!d.closed)draw()});            // the desktop app: what the key store says is shown, not what it said at start
+  const showTab=(id,focus)=>{
+    tab=id;
+    d.panel.querySelectorAll('[role=tab]').forEach(t=>{const on=t.dataset.tab===id;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;if(on&&focus)t.focus()});
+    d.panel.querySelectorAll('[role=tabpanel]').forEach(p=>{p.hidden=p.id!=='sp-'+id});
+  };
+  d.panel.addEventListener('click',e=>{const t=e.target.closest('[role=tab]');if(t)showTab(t.dataset.tab,false)});
+  d.panel.addEventListener('keydown',e=>{                                      // arrow keys, Home and End move between the tabs (the selected one follows the focus)
+    const t=e.target.closest&&e.target.closest('[role=tab]');if(!t)return;
+    const all=[...d.panel.querySelectorAll('[role=tab]')],i=all.indexOf(t);
+    const to=e.key==='ArrowRight'?(i+1)%all.length:e.key==='ArrowLeft'?(i-1+all.length)%all.length:e.key==='Home'?0:e.key==='End'?all.length-1:-1;
+    if(to<0)return;
+    e.preventDefault();showTab(all[to].dataset.tab,true);
+  });
   d.panel.addEventListener('change',e=>{const el=e.target.closest('[data-s=enc-idle]');if(el){Crypt.setIdle(+el.value);say('The app will lock itself after '+el.options[el.selectedIndex].text+' without use.')}});
   d.panel.addEventListener('click',async e=>{
     const b=e.target.closest('[data-s]');if(!b)return;

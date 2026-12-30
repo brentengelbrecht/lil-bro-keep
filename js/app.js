@@ -348,6 +348,16 @@ $('#n2').innerHTML=ic('trash');$('#n3').innerHTML=ic('upload');$('#n6').innerHTM
 const setVM=()=>{$('#vm').innerHTML=ic(gridMode?'rows':'grid');$('#vm').title=gridMode?'List view':'Grid view'};
 setVM();
 $('#menu').onclick=()=>document.body.classList.toggle(innerWidth<=700?'open':'min');
+/* With the sidebar collapsed only the icons show, so each button says what it is in a tooltip: the text of its (hidden) label. The title is set as the pointer arrives, so it is
+   always the current text (a renamed label, Lock turning into Unlock) and the buttons need no upkeep when the list is redrawn. Only while collapsed: with the sidebar open (or in
+   the narrow layout, where the text always shows) a tooltip would only repeat what is written beside the icon, so ours are taken off again. */
+const navTipped=new WeakSet();       // the buttons whose title is ours. Not an attribute: the app draws its own dark tooltip for any element with a data-tip attribute (the toolbar buttons), so marking ours that way made a stray "1" tooltip appear beside the real one
+$('#nav').addEventListener('mouseover',e=>{
+  const b=e.target.closest&&e.target.closest('#nav button');if(!b||(b.title&&!navTipped.has(b)))return;            // a button with a title of its own keeps it (the rename pencil)
+  const collapsed=document.body.classList.contains('min')&&innerWidth>700,t=b.textContent.trim();
+  if(collapsed&&t){if(b.title!==t)b.title=t;navTipped.add(b)}
+  else if(navTipped.has(b)){b.removeAttribute('title');navTipped.delete(b)}
+});
 $('#vm').onclick=()=>{gridMode=!gridMode;setVM();render()};
 /* Search: notes already in memory are matched at once; the pages of the others are looked through in the background (cancelled by the next keystroke). */
 function searchStart(){

@@ -24,7 +24,7 @@ The tests attach a private browser file system and replace the stored-handle loo
 - [ ] **A2. Chrome refuses protected folders.** Try Documents, Desktop or Downloads themselves. *Expect:* Chrome refuses them, and the app does not break or lose the notes it already has.
 - [ ] **A3. Remembered across a restart.** Add a note, close Chrome completely, reopen `index.html`. *Expect:* the app finds the remembered folder, asks for the passphrase (or shows the *Click anywhere to reconnect* banner with a saved copy of your notes), and the note is there.
 - [ ] **A4. Reconnect after permission is dropped.** In Chrome's site settings for the page, revoke the folder permission, reload. *Expect:* the saved copy shows with the reconnect banner (or the full-page Reconnect prompt if there is no saved copy). One click reconnects.
-- [ ] **A5. Disconnect.** Settings → Disconnect. *Expect:* the app restarts with the two welcome notes, and **the folder's files are untouched** (check in Finder / Explorer).
+- [ ] **A5. Disconnect.** Settings → Advanced → Disconnect. *Expect:* the app restarts with the two welcome notes, and **the folder's files are untouched** (check in Finder / Explorer).
 - [ ] **A6. Files on disk look right.** Open the folder. *Expect:* `index.html`, `styles.css`, `vault.json`, `actions.log`, numbered sub-folders of notes, and attachments as `.enc` files. Open one note page in a browser: only dates, colour and pin state are readable.
 
 Notes:
@@ -38,7 +38,7 @@ The page cannot write to a keychain; it only gives the browser a normal password
 - [ ] **B1. After set-up.** Set up encryption with a passphrase. *Expect:* Chrome offers to save a password, and the **recovery key is not offered** for saving.
 - [ ] **B2. Autofill on unlock.** Accept the offer, lock, then unlock. *Expect:* Chrome can fill in the passphrase. The hidden username field does not show or take focus.
 - [ ] **B3. Decline.** Repeat B1 and choose *Never*. *Expect:* nothing else breaks, and the dialogs still work.
-- [ ] **B4. Change passphrase.** Settings → Encryption → Change passphrase. *Expect:* Chrome offers to **update** the saved password, not add a second one.
+- [ ] **B4. Change passphrase.** Settings → Security → Change passphrase. *Expect:* Chrome offers to **update** the saved password, not add a second one.
 
 Notes:
 
@@ -156,12 +156,12 @@ Notes:
 
 Needs a real **macOS** and/or **Windows** machine (Linux only if a secret store such as GNOME Keyring is running). These cannot be tested without the real system key store. Use a scratch notes folder with encryption set up.
 
-- [ ] **J1. Switch on.** Settings, Encryption: the row *Remember unlock on this computer* is there, says Off, names what protects the key (Keychain, or your Windows account) and says 36 hours. Click it and enter your passphrase. *Expect:* it says On and a toast confirms. A wrong passphrase is refused.
+- [ ] **J1. Switch on.** Settings, Security tab: the row *Remember unlock on this computer* is there, says Off, names what protects the key (Keychain, or your Windows account) and says 36 hours. Click it and enter your passphrase. *Expect:* it says On and a toast confirms. A wrong passphrase is refused.
 - [ ] **J2. macOS Keychain prompt (record).** *Record:* does macOS ask permission to use the Keychain (for "Lil Bro Keep" or "Electron"), how many times, and does it ask again at every launch? With an unsigned or self-signed build, asking every time means the signing identity is not stable.
 - [ ] **J3. Restart.** Quit (Cmd+Q / Alt+F4) and start again. *Expect:* your encrypted notes open with **no passphrase prompt**.
 - [ ] **J4. Real 36 hours.** Leave the app closed for more than 36 hours (or, to save time, close it, set the computer's clock forward two days, and start it). *Expect:* the passphrase is asked. Set the clock back afterwards. *Also expect:* opening it again within 36 hours, repeatedly, keeps it valid for much longer than 36 hours in total (it slides).
 - [ ] **J5. Lock.** Click Lock, quit, start. *Expect:* the passphrase is asked.
-- [ ] **J6. Idle lock.** Settings, Lock after being idle: choose 5 minutes, leave the app alone for 5 minutes. *Expect:* it locks; after quitting and starting, the passphrase is asked (the idle lock deletes the key too).
+- [ ] **J6. Idle lock.** Settings, Security tab, Lock after being idle: choose 5 minutes, leave the app alone for 5 minutes. *Expect:* it locks; after quitting and starting, the passphrase is asked (the idle lock deletes the key too).
 - [ ] **J7. The key is not in the notes folder.** Look through the notes folder (and any sync service's copy). *Expect:* no remembered key, only `vault.json` as before. The sealed key is in the app's own data folder (`remember.json`, in the app's user-data directory) and does not look like a key.
 - [ ] **J8. Another computer.** Open the same synced notes folder on a second computer. *Expect:* it asks for the passphrase there (the remembered key is per computer).
 - [ ] **J9. Windows wording.** On Windows the setting's text says other programs running as you could read the key.
@@ -189,7 +189,7 @@ Use a **scratch folder first**, then (once it behaves) a copy of your real notes
 - [ ] **K11. A big attachment.** Open a note with a video of 200 MB or more (or the largest you have). *Expect:* it plays. *Record:* how long it takes to start, and whether the app's memory use jumps (Activity Monitor / Task Manager). The desktop app reads a whole file to show it.
 - [ ] **K12. Odd names.** Make a note with a picture whose file name has accents, an emoji and spaces; import a Takeout export that has such names. *Expect:* they save and reopen. *Record* anything the system refuses (on Windows `: ? * " < > |` are not allowed in file names).
 - [ ] **K13. System permission prompts.** Put the notes folder in **Documents, Desktop, Downloads, iCloud Drive or on a removable drive** (macOS asks the *app* for permission to these). *Record:* does it ask, how many times (at every start?), and what happens if you say no (the app should say so and not lose anything).
-- [ ] **K14. Disconnect.** Settings, Disconnect. *Expect:* the files in the folder are untouched, and the next start is the browser-style welcome notes.
+- [ ] **K14. Disconnect.** Settings, Advanced tab, Disconnect. *Expect:* the files in the folder are untouched, and the next start is the browser-style welcome notes.
 
 Notes:
 
@@ -231,6 +231,33 @@ Notes:
 
 ---
 
+## N. The settings tabs (AGENTS 9)
+
+- [ ] **N1. Look.** Open Settings with a folder connected. *Expect:* three tabs, Storage / Security / Advanced, the selected one underlined; each tab shows only its own settings; the dialog does not feel crowded. *Record* anything that looks cramped, and whether the dialog jumping in height between tabs bothers you.
+- [ ] **N2. Where things are.** *Expect:* Storage: the folder and its choose/change button. Security: Encryption, then Locking (idle lock; on the desktop app, remembered unlock). Advanced: Rescan, Rewrite stylesheet, Disconnect. *Record* anything you looked for on the wrong tab first.
+- [ ] **N3. With no folder** (browser storage only). *Expect:* no tab bar, just the storage settings.
+- [ ] **N4. Phone.** On a phone-sized window or a real phone: the three tabs fit, and every tab fits the screen (scroll inside the dialog if it must).
+- [ ] **N5. Keyboard.** Tab to the tab bar, use the left and right arrows, Home and End. *Expect:* focus and selection move together; Tab then goes into the shown tab's controls.
+- [ ] **N6. Screen reader.** *Expect:* it announces a tab list called "Settings sections", each tab with "selected" or not (for example "Security, tab, 2 of 3"), and the panel's content after you move into it.
+
+Notes:
+
+---
+
+## O. Collapsed sidebar tooltips (AGENTS 2.2)
+
+- [ ] **O1. Hover.** Collapse the sidebar with the menu button. Hover a label's checkbox, All notes, Trash, Import, Export, Settings. *Expect:* after the browser's usual short wait, a tooltip with the name. *Record* how long the wait is, and whether you would want a faster one (a custom tooltip is possible).
+- [ ] **O2. Renames and Lock.** Rename a label, then hover it again: the new name. With encryption on, hover the lock icon: its tooltip says Lock or Unlock encrypted notes, as it did before.
+- [ ] **O3. Open sidebar.** Open the sidebar again and hover the same buttons. *Expect:* no tooltips (the text is beside the icon).
+- [ ] **O4. Looks.** *Expect:* the collapsed sidebar looks exactly as before: icons in the same places.
+- [ ] **O5. Screen reader.** With the sidebar collapsed, move through the sidebar. *Expect:* each checkbox is read with its label's name ("Work, checkbox, not checked"), not as an unnamed checkbox.
+- [ ] **O1b. Only one tooltip.** Each hover shows **one** tooltip, the plain one with the name. *Expect no* second, dark rounded box (there once was one reading "1"). The dark boxes are only for the toolbar buttons in an open note (pin, bold, trash and so on).
+- [ ] **O6. Keyboard.** Tab through the collapsed sidebar. *Record* that no tooltip appears on focus (only on hover); say if that matters to you.
+
+Notes:
+
+---
+
 ## Result
 
 | Section | Passed | Failed | Skipped |
@@ -248,5 +275,7 @@ Notes:
 | K Notes folder (stage 2) | | | |
 | L Built apps (stage 4) | | | |
 | M Checklist item handle | | | |
+| N Settings tabs | | | |
+| O Collapsed sidebar tooltips | | | |
 
 Anything that failed or looked wrong:

@@ -32,7 +32,7 @@ with session(folder=True) as s:
         ev("async()=>{await kvSet('dir',await navigator.storage.getDirectory());localStorage.setItem('keep-mode','folder')}")
         pg.reload()
     def settings():
-        pg.click('#setbtn'); pg.wait_for_selector('.dlg[aria-label="Settings"] [data-s=enc-lock]',timeout=15000); s.settle()
+        pg.click('#setbtn'); pg.wait_for_selector('.dlg[aria-label="Settings"] [role=tab]',timeout=15000); pg.click('.dlg[aria-label="Settings"] [data-tab=security]'); pg.wait_for_selector('.dlg[aria-label="Settings"] [data-s=enc-lock]',timeout=15000); s.settle()
     pg.context.add_init_script(FAKE)
     # ---- off by default: nothing is kept, the passphrase is asked
     restart(); pg.wait_for_selector(DLG,timeout=20000)
@@ -159,7 +159,7 @@ with session(folder=True) as s:
     pg.click('#lockbtn'); pg.wait_for_selector(DLG,timeout=15000); pg.fill('#pw','a brand new passphrase for testing'); pg.keyboard.press('Enter'); s.settle()
     ok(len(ks().get('key',''))==44,"(remembered again)")
     settings(); ev("window.confirm=()=>true")
-    with pg.expect_navigation(): pg.click('[data-s=disc]')
+    with pg.expect_navigation(): pg.click('[data-tab=advanced]'); pg.click('[data-s=disc]')
     pg.wait_for_timeout(800)
     ok(ks().get('key','')=='' and log()[-1]=='forget',"disconnecting the folder deletes the remembered key")
 
@@ -169,7 +169,7 @@ with session(folder=True) as b:
     bp,bv=b.pg,b.evaluate
     b.boot(); bv(f"Store.setupEncryption('{PW}')"); b.settle()
     ok(bv("Remember.present")==False and bv("Crypt.idleMs")==5*60*1000,"in a browser there is no key store and the idle lock stays 5 minutes")
-    bp.click('#setbtn'); bp.wait_for_selector('.dlg[aria-label="Settings"] [data-s=enc-lock]',timeout=15000); b.settle()
+    bp.click('#setbtn'); bp.wait_for_selector('.dlg[aria-label="Settings"] [role=tab]',timeout=15000); bp.click('.dlg[aria-label="Settings"] [data-tab=security]'); bp.wait_for_selector('.dlg[aria-label="Settings"] [data-s=enc-lock]',timeout=15000); b.settle()
     ok(bp.locator('#idlesel').count()==1 and bp.locator('[data-s=enc-remember]').count()==0 and 'Remember unlock' not in bp.inner_text('.dlg[aria-label="Settings"]'),"settings show the idle choice but no remember switch")
     ok(bv("Remember.wanted()")==False and bv("Remember.restore(VAULT)")==False,"remember calls do nothing")
     bp.select_option('#idlesel','15'); b.settle()

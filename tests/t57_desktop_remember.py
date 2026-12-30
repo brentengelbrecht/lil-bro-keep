@@ -49,7 +49,7 @@ try:
         salt=None
         rk=ev(f"Store.setupEncryption('{PW}')"); pg.wait_for_timeout(500); salt=ev("VAULT.recovery.salt")
         ev("""async()=>{const x=blank();x.title='Hidden title';x.body='hidden text';x.enc=true;notes.push(x);save();await Store.flush()}"""); pg.wait_for_timeout(800)
-        pg.click('#setbtn'); pg.wait_for_selector('.dlg[aria-label="Settings"] [data-s=enc-remember]',timeout=20000)
+        pg.click('#setbtn'); pg.wait_for_selector('.dlg[aria-label="Settings"] [role=tab]',timeout=20000); pg.click('.dlg[aria-label="Settings"] [data-tab=security]'); pg.wait_for_selector('.dlg[aria-label="Settings"] [data-s=enc-remember]',timeout=20000)
         t=pg.inner_text('.dlg[aria-label="Settings"]')
         ok('Remember unlock on this computer' in t and 'secret store' in t,f"settings show the switch with the platform's note")
         pg.click('[data-s=enc-remember]'); pg.wait_for_selector(RDLG,timeout=15000)

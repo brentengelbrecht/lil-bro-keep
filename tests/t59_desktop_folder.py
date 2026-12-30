@@ -155,7 +155,7 @@ try:
         ok(ev("Store.state")=='ok' and pg.locator(DLG).count()==0 and ev("notes.some(n=>n.title==='Secret note')"),"with the folder back, one click reconnects it, unlocked, with its notes")
         # ============ disconnect leaves the files alone
         before=tree(notes)
-        pg.click('#setbtn'); pg.wait_for_selector('.dlg[aria-label="Settings"] [data-s=disc]',timeout=15000); ev("window.confirm=()=>true")
+        pg.click('#setbtn'); pg.wait_for_selector('.dlg[aria-label="Settings"] [role=tab]',timeout=15000); pg.click('[data-tab=advanced]'); pg.wait_for_selector('.dlg[aria-label="Settings"] [data-s=disc]',timeout=15000); ev("window.confirm=()=>true")
         with pg.expect_navigation(): pg.click('[data-s=disc]')
         time.sleep(1.0)
         ok(tree(notes)==before and not os.path.exists(os.path.join(profile,'folder.json')),"disconnecting forgets the folder but does not touch a file in it")

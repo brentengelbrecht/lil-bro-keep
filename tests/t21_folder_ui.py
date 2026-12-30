@@ -51,15 +51,15 @@ with sync_playwright() as p:
     ok('Change folder' in pg.inner_text('.dlg') and pg.locator('[data-s=rebuild]').count()==1,"settings now show the folder options")
     ok(pg.inner_text('.dlg .tile b')=='A' and 'Connected' in pg.inner_text('.dlg .tile'),"settings name the folder and say it is connected")
     # ---- rewrite stylesheet
-    wr('A/styles.css','/* broken */'); pg.click('[data-s=css]'); pg.wait_for_timeout(500)
+    wr('A/styles.css','/* broken */'); pg.click('[data-tab=advanced]'); pg.click('[data-s=css]'); pg.wait_for_timeout(500)
     ok(len(rd('A/styles.css'))>200 and 'Stylesheet rewritten' in res(),"rewrite stylesheet restores it")
     # ---- rescan picks up a file added outside
     base=rd('A/0/1.html'); wr('A/0/70.html',re.sub(r'"id":\s*"1"','"id": "70"',base).replace('Welcome','Outside'))
-    pg.click('[data-s=rebuild]'); pg.wait_for_timeout(1500)
+    pg.click('[data-tab=advanced]'); pg.click('[data-s=rebuild]'); pg.wait_for_timeout(1500)
     ok('Rescanned: 3 notes found' in res(),f"rescan counts the note added outside: {res()}")
     ok(pg.evaluate("notes.some(n=>n.id==='70')"),"…and loads it")
     # ---- choose an existing folder (A again)
-    pg.evaluate("window.__asked=[]"); pick('A'); pg.click('[data-s=choose]'); pg.wait_for_timeout(1800)
+    pg.evaluate("window.__asked=[]"); pick('A'); pg.click('[data-tab=storage]'); pg.click('[data-s=choose]'); pg.wait_for_timeout(1800)
     ok('Loaded 3 notes' in T() and pg.evaluate("window.__asked.length")==0,f"choosing a folder that has notes loads them, without a question: {T()}")
     pg.wait_for_selector('.dlg[aria-label="Unlock encrypted notes"]',timeout=15000)
     ok(True,"a folder that has a vault asks for the passphrase as soon as it is loaded")
@@ -72,7 +72,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("Store.crypto.unlocked")==True and pg.evaluate("window.__asked.length")==0,"switching from a folder asks nothing and copies nothing (its notes stay in it)")
     # ---- disconnect
     opendlg(); pg.evaluate("window.__answers=[true]")
-    with pg.expect_navigation(): pg.click('[data-s=disc]')
+    with pg.expect_navigation(): pg.click('[data-tab=advanced]'); pg.click('[data-s=disc]')
     pg.wait_for_timeout(800)
     ok(pg.evaluate("localStorage.getItem('keep-mode')")is None and pg.evaluate("Store.mode")=='browser',"disconnect returns to browser storage")
     print('errors',errs); b.close()

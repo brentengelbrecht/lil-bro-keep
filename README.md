@@ -40,7 +40,7 @@ It is plain HTML, CSS and JavaScript: no build step, no frameworks, no server, n
 - **Try it:** in `desktop/`, run `npm install` once, then `npm start`.
 - **Build the app** (a normal app you double-click): `npm run build` in `desktop/`. The result is in `desktop/dist/`: `Lil Bro Keep.app` on a Mac, `lil-bro-keep.exe` in a folder on Windows. Build on each kind of computer you want it on. On a Mac it is signed so that it will start: pass `-- --identity="name of your certificate"` to use a self-made code signing certificate from Keychain Access (then the Keychain stops asking again after each rebuild), or leave it out for an ad-hoc signature. It is for your own computers: nothing is notarized or signed for other people.
 - **Your folder:** choose it once in Settings (a normal folder dialog). The app remembers where it is. If it is not there at the next start (a drive not connected), the app waits instead of switching to the browser's storage. The app keeps its own storage, separate from the browser version, so choose your folder again there.
-- **Remembered unlock:** in Settings, under Encryption, **Remember unlock on this computer** (off until you switch it on; you confirm with your passphrase) keeps your notes' key sealed by the operating system, in the macOS Keychain or protected by your Windows account, for 36 hours after you last used the app. While it is valid, starting the app opens your notes without the passphrase. Lock, the idle lock, switching it off, disconnecting or changing the folder, and 36 hours without use all delete it. The key stays on this computer only, never in your notes folder, so your sync service never sees it. On Windows, other programs running as you could read it, so use it only on a computer you trust. On Linux it works only where a secret store (GNOME Keyring or KWallet) is running. See `AGENTS.md`, section 3.7, for how it works.
+- **Remembered unlock:** in Settings, on the **Security** tab, **Remember unlock on this computer** (off until you switch it on; you confirm with your passphrase) keeps your notes' key sealed by the operating system, in the macOS Keychain or protected by your Windows account, for 36 hours after you last used the app. While it is valid, starting the app opens your notes without the passphrase. Lock, the idle lock, switching it off, disconnecting or changing the folder, and 36 hours without use all delete it. The key stays on this computer only, never in your notes folder, so your sync service never sees it. On Windows, other programs running as you could read it, so use it only on a computer you trust. On Linux it works only where a secret store (GNOME Keyring or KWallet) is running. See `AGENTS.md`, section 3.7, for how it works.
 
 ---
 
@@ -88,7 +88,7 @@ From left to right:
 
 | Item | What it does |
 |---|---|
-| **Menu button** | On a wide window, collapses the sidebar to icons only. On a narrow window, slides the sidebar in and out. |
+| **Menu button** | On a wide window, collapses the sidebar to icons only (hover a button, or a label's checkbox, to see its name in a tooltip). On a narrow window, slides the sidebar in and out. |
 | **Logo and name** | The amber sticky-note logo and "Lil Bro Keep". |
 | **Search** | Finds notes as you type. It looks at titles, text, checklist items, label names and link addresses. Reordering notes by drag is switched off while a search is active, because the results are only a slice of your notes. |
 | **Progress indicator** | Appears (after a brief delay, so quick jobs never flash) while the app is busy in the background: saving to your folder, importing, scanning the folder, or applying a label rename or delete. A **ring with a percentage** shows when progress can be measured (saving, importing). A row of **five animated amber bars** shows otherwise. It disappears when the work is done. |
@@ -107,7 +107,7 @@ From left to right:
 | **Import** | Import from Google Takeout (see [Importing from Google Takeout](#importing-from-google-takeout)). |
 | **Export** | Save the notes you're looking at as one HTML page. |
 | **Lock** / **Unlock** | Appears once encryption is set up: locks the encrypted notes, or asks for the passphrase (see [Encryption](#encryption)). |
-| **Settings** | Storage mode and notes folder, and encryption (set up, lock, change passphrase). |
+| **Settings** | Three tabs once a folder is connected (with no folder there is just the first, without a tab bar). **Storage:** where the notes are kept, and choosing or changing the notes folder. **Security:** encryption (set up, lock, change passphrase), the idle lock, and, in the desktop app, remembered unlock. **Advanced:** Rescan folder, Rewrite stylesheet, Disconnect folder. Switch tabs by clicking, or with the arrow keys, Home and End. |
 
 ### Working with labels
 
@@ -223,7 +223,7 @@ Notes save automatically. A note you only looked at is never rewritten, and its 
 
 Encryption protects the text, checklist, labels, links and attachments of your notes with a passphrase. It works with a notes folder (not with browser-only storage).
 
-- **Set up:** Settings → Encryption → *Set up encryption*. Choose a passphrase (about five random words is strong) and save the **recovery key** you are shown once. **A forgotten passphrase cannot be recovered**; the recovery key is the only way back in.
+- **Set up:** Settings → Security → *Set up encryption*. Choose a passphrase (about five random words is strong) and save the **recovery key** you are shown once. **A forgotten passphrase cannot be recovered**; the recovery key is the only way back in.
 - **After you unlock**, the app reads every encrypted note once in the background so that the sidebar lists all your labels, including those on notes far down the list; a note is only read, not kept open in memory, and clicking such a label shows its notes.
 - **Typing a passphrase twice** (setting up, changing it, setting a new one): a bar under the second box is green while the two match and red while they do not.
 - **Choosing a notes folder asks for encryption first.** When you choose a folder that has no encryption yet, the set-up dialog comes before anything else: you choose a passphrase and save the recovery key, and then the folder is simply used: there is no further question about loading or copying notes. Cancelling the set-up dialog stops the whole change and leaves the folder untouched. Notes you copy in from this browser are encrypted; notes already in the folder stay as they are.
@@ -232,7 +232,7 @@ Encryption protects the text, checklist, labels, links and attachments of your n
 - **Locked and unlocked:** the app starts locked. Notes that are not encrypted work as usual; an encrypted note shows only "Encrypted note" until you unlock (open it, or use the lock button in the sidebar). The app locks itself after 5 minutes without use (you can choose 5 or 15 minutes, 1, 4 or 8 hours in Settings; the desktop app starts at 4 hours). In the **desktop app** you can also switch on **Remember unlock on this computer** (see below), so that it does not start locked.
 - **In the folder:** an encrypted note's page shows only its dates, colour and pin state; everything else is an unreadable block. Attachments are encrypted `.enc` files. Short notes are padded so their length is not obvious. `vault.json` holds the keys, wrapped by your passphrase.
 - **Renaming or deleting a label** reaches encrypted notes even when the app is locked: the change is recorded, encrypted, in `actions.log` in the notes folder and done to those notes the next time you unlock (in the background; a note not opened yet is updated when it is read). Until then the old label name still shows on those notes.
-- **Forgot your passphrase?** Unlock with the recovery key (*Use recovery key* in the unlock dialog); the app then asks you to set a new passphrase. The same is in Settings → Encryption → *Change passphrase* → *Forgot your passphrase?*. The recovery key keeps working afterwards.
+- **Forgot your passphrase?** Unlock with the recovery key (*Use recovery key* in the unlock dialog); the app then asks you to set a new passphrase. The same is in Settings → Security → *Change passphrase* → *Forgot your passphrase?*. The recovery key keeps working afterwards.
 - **Starting the app, choosing a folder or reconnecting one that has encryption** opens the unlock dialog straight away. A correct passphrase unlocks the notes; you get one attempt: cancel it, or enter a wrong passphrase, and the app starts locked. Use Unlock in the sidebar to try again.
 - **The Lock button** is in the sidebar from the start of every session, before the folder has been reconnected; clicking it reconnects the folder and then asks for the passphrase.
 - **Saving the passphrase:** a web page cannot write to your computer's keychain. The set-up, unlock and change dialogs are ordinary password forms, so your browser's password manager (Chrome's, or iCloud Keychain in Safari) can offer to save the passphrase and fill it in next time. That is your choice, and it trades some protection for convenience: anyone who can use your unlocked browser can then fill it in. The recovery key is never offered to the password manager.
@@ -252,7 +252,7 @@ Encryption protects the text, checklist, labels, links and attachments of your n
 - A folder without encryption is first given it: the set-up dialog (passphrase and recovery key) comes before anything else, and cancelling stops the whole change (see [Encryption](#encryption)). A folder that has encryption asks for its passphrase once it is loaded.
 - If the folder already holds notes, the app **loads them** (no question). Notes currently in the app are not merged in.
 - If the folder is empty, the notes currently in this browser are **copied** into it (encrypted on the way in); with no notes there, it starts empty. Your browser copy is left untouched as a backup until you disconnect. When you switch from one folder to another, the new empty folder **starts empty** and the old folder's notes stay where they are.
-- Other Settings actions: **Rescan folder**, **Rewrite stylesheet** and **Disconnect**.
+- Other Settings actions, on the **Advanced** tab: **Rescan folder**, **Rewrite stylesheet** and **Disconnect**.
 
 ### What's in the folder
 

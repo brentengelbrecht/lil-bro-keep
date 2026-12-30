@@ -230,7 +230,7 @@ const Crypt=(()=>{
   function settingsHTML(){
     const c=Store.crypto;
     if(!c.hasVault)return `<p class="cap">Encryption</p><div class="alist"><button class="arow" data-s="enc-setup">Set up encryption…<u>›</u></button></div><p class="hint">Protects the notes you write from now on with a passphrase. Notes you already have stay as they are.</p>`;
-    return `<p class="cap">Encryption</p><div class="alist"><button class="arow" data-s="enc-lock">${c.unlocked?'Lock now':'Unlock…'}<u>›</u></button><button class="arow" data-s="enc-change">Change passphrase…<u>›</u></button></div>`+rememberRows(c);
+    return `<p class="cap">Encryption</p><div class="alist"><button class="arow" data-s="enc-lock">${c.unlocked?'Lock now':'Unlock…'}<u>›</u></button><button class="arow" data-s="enc-change">Change passphrase…<u>›</u></button></div><p class="cap">Locking</p>`+rememberRows(c);
   }
   /* The idle lock: how long without any use before the app locks itself. The desktop app, which can keep the passphrase away for hours, defaults to 4 hours; in a browser
      it stays 5 minutes. Locking also deletes the remembered key (folder-crypt.js). */

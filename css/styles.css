@@ -27,7 +27,8 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:11;height:64px;d
 .side button:hover{background:var(--hover)}
 .side button.on{background:var(--sel)}
 body.min .side{width:72px}
-body.min .side span{display:none}
+/* collapsed: the text is hidden from the eye but not from screen readers (display:none would leave the checkboxes without a name) */
+body.min .side span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 main{flex:1;min-width:0;padding:24px 24px 96px}
 #composer{width:min(600px,100%);margin:0 auto 32px;border-radius:var(--r-md);background:var(--k0);box-shadow:var(--shadow)}
 .coll{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 6px 16px;color:var(--mut);font-size:.9375rem;font-weight:500;cursor:text}
@@ -111,7 +112,7 @@ li.d span,.li.d .x{text-decoration:line-through;opacity:.6}
 @media (max-width:700px){
 .side{position:fixed;z-index:40;top:calc(64px + env(safe-area-inset-top,0px));left:0;bottom:0;max-height:none;padding-bottom:env(safe-area-inset-bottom,0px);background:var(--bg);width:256px;transform:translateX(-100%);box-shadow:var(--shadow);transition:transform .15s}
 body.open .side{transform:none}
-body.min .side{width:256px}body.min .side span{display:inline}
+body.min .side{width:256px}body.min .side span{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal}
 main{padding:16px 12px 96px}.logo b{display:none}.logo{margin-right:0}
 }
 
@@ -198,6 +199,12 @@ main{padding:16px 12px 96px}.logo b{display:none}.logo{margin-right:0}
 .dlg2 .big:hover{background:#e89f00}
 .dlg2 .big.out{background:none;border:1px solid var(--line);color:var(--fg)}
 .dlg2 .big.out:hover{background:rgba(127,127,127,.12)}
+.dlg2 .tabs{display:flex;gap:var(--sp-1);border-bottom:1px solid var(--line);margin-bottom:-2px}
+.dlg2 .tabs button{flex:1;padding:9px 6px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;color:var(--mut);font:inherit;font-weight:500;cursor:pointer;border-radius:var(--r-sm) var(--r-sm) 0 0}
+.dlg2 .tabs button:hover{background:var(--tint);color:var(--fg)}
+.dlg2 .tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent-dark)}
+.dlg2 .sp{display:flex;flex-direction:column;gap:14px}
+.dlg2 .sp[hidden]{display:none}
 .dlg2 .cap{font-size:.75rem;text-transform:uppercase;letter-spacing:.5px;margin-bottom:-8px}
 .dlg2 .arow{display:flex;justify-content:space-between;width:100%;padding:11px 0;border-top:1px solid var(--line);text-align:left;color:var(--fg)}
 .dlg2 .arow:hover{background:var(--tint)}
